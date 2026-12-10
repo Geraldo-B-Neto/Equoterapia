@@ -1,0 +1,66 @@
+.page {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--fundoBranco);
+}
+.card {
+    width: 100%;
+    max-width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.logo {
+    width: 190px;
+    margin: 0 auto 32px;
+}
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 17px;
+    font-weight: 500;
+}
+.field input {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1.5px solid transparent;
+    background: var(--fundoInput);
+    font-size: 16px;
+    font-weight: 400;
+}
+.field input:focus {
+    outline: none;
+    border-color: var(--corVerdeClaro);
+}
+.btn {
+    align-self: center;
+    width: 190px;
+    margin-top: 20px;
+}
+.erro {
+    color: var(--corVermelha);
+    font-size: 14px;
+    font-weight: 500;
+}
+.info {
+    font-size: 13px;
+    padding: 10px 12px;
+    background: #efe3d6;
+    border-left: 3px solid var(--corDourada);
+}
+@media (min-width: 1024px) {
+    .page {
+        background: linear-gradient(120deg, var(--corVerdeEscuro) 0 40%, var(--fundoBranco) 40%);
+    }
+    .card {
+        max-width: 380px;
+        padding: 40px 36px;
+        background: var(--fundoBranco);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
+}

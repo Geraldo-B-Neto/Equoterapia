@@ -1,0 +1,29 @@
+.circle,
+.card,
+.square {
+    object-fit: cover;
+    flex: none;
+    background: var(--fundoBrancoCard);
+}
+.circle {
+    border-radius: 50%;
+}
+.square {
+    border-radius: var(--radius-sm);
+}
+.card {
+    width: 100%;
+    aspect-ratio: 110 / 128;
+    border-bottom: 16px solid var(--fundoBrancoCard);
+}
+.fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--corVerdeClaro);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+.card.fallback {
+    font-size: 32px;
+}

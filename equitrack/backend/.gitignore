@@ -20,3 +20,9 @@ logs
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+
+!.env.example
+
+# Postgres local embutido e uploads locais
+.pgdata
+uploads

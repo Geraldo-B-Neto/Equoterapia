@@ -1,0 +1,26 @@
+.item {
+    width: 100%;
+}
+.head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: var(--touch);
+    border-bottom: 1px solid var(--corLinha);
+    font-size: 15px;
+    text-align: left;
+}
+.caret,
+.caretUp {
+    font-size: 10px;
+    transition: transform 0.2s;
+}
+.caretUp {
+    transform: rotate(180deg);
+}
+.body {
+    padding: 20px 0 8px;
+    display: flex;
+    justify-content: center;
+}

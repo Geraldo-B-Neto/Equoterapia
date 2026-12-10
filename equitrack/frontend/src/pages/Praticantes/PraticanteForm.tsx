@@ -1,0 +1,121 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { AppShell } from '../../components/layout/AppShell';
+import { Button } from '../../components/ui/Button';
+import { TextAreaField, TextField } from '../../components/ui/Field';
+import { PhotoPicker } from '../../components/ui/PhotoPicker';
+import { Divider, SectionTitle } from '../../components/ui/Section';
+import { Loading } from '../../components/ui/States';
+import { useRecord } from '../../hooks/useData';
+import { remove, save } from '../../lib/repo';
+import { formatTelefone, somenteDigitos } from '../../lib/format';
+import s from '../pages.module.css';
+
+const vazio = { nome: '', dataNascimento: '', condicao: '', observacoes: '', alertasTexto: '', nomeResponsavel: '', telefoneResponsavel: '', fotoUrl: null as string | null };
+
+export const PraticanteForm: React.FC = () => {
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const existente = useRecord('praticantes', id);
+    const [f, setF] = useState(vazio);
+    const [erros, setErros] = useState<Record<string, string>>({});
+    const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        if (existente)
+            setF({
+                nome: existente.nome,
+                dataNascimento: existente.dataNascimento,
+                condicao: existente.condicao ?? '',
+                observacoes: existente.observacoes ?? '',
+                alertasTexto: (existente.alertas ?? []).join('\n'),
+                nomeResponsavel: existente.nomeResponsavel ?? '',
+                telefoneResponsavel: formatTelefone(existente.telefoneResponsavel),
+                fotoUrl: existente.fotoUrl ?? null,
+            });
+    }, [existente]);
+
+    if (id && existente === undefined) return <Loading />;
+
+    const set = (k: keyof typeof vazio) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+
+    const submit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const er: Record<string, string> = {};
+        if (!f.nome.trim()) er.nome = 'Informe o nome.';
+        if (!f.dataNascimento) er.dataNascimento = 'Informe a data de nascimento.';
+        else if (f.dataNascimento > new Date().toISOString().slice(0, 10)) er.dataNascimento = 'Data no futuro.';
+        const tel = somenteDigitos(f.telefoneResponsavel);
+        if (tel && tel.length < 10) er.telefoneResponsavel = 'Telefone incompleto (DDD + número).';
+        setErros(er);
+        if (Object.keys(er).length) return;
+
+        setSaving(true);
+        const rec = await save('praticantes', {
+            ...(id ? { id } : {}),
+            nome: f.nome.trim(),
+            dataNascimento: f.dataNascimento,
+            condicao: f.condicao.trim() || null,
+            observacoes: f.observacoes.trim() || null,
+            alertas: f.alertasTexto
+                .split('\n')
+                .map((x) => x.trim())
+                .filter(Boolean),
+            nomeResponsavel: f.nomeResponsavel.trim() || null,
+            telefoneResponsavel: tel || null,
+            fotoUrl: f.fotoUrl,
+            ativo: true,
+        });
+        navigate(`/praticantes/${rec.id}`, { replace: true });
+    };
+
+    const excluir = async () => {
+        if (!id || !window.confirm('Excluir este praticante? O histórico de sessões é mantido.')) return;
+        await remove('praticantes', id);
+        navigate('/praticantes', { replace: true });
+    };
+
+    return (
+        <AppShell title={id ? 'Editar Praticante' : 'Cadastro de Praticantes'} width="narrow">
+            <form className={s.form} onSubmit={submit} noValidate>
+                <SectionTitle>Dados do Praticante</SectionTitle>
+                <PhotoPicker value={f.fotoUrl} onChange={(v) => setF({ ...f, fotoUrl: v })} />
+                <Divider variant="short" />
+                <div className={s.formGrid}>
+                    <TextField label="Nome:" className={s.span2} value={f.nome} onChange={set('nome')} placeholder="Digite o nome do praticante" error={erros.nome} autoComplete="off" />
+                    <TextField label="Data de Nascimento:" type="date" value={f.dataNascimento} onChange={set('dataNascimento')} error={erros.dataNascimento} max={new Date().toISOString().slice(0, 10)} />
+                    <TextField label="Condição / Diagnóstico principal:" value={f.condicao} onChange={set('condicao')} placeholder="Ex.: Paralisia Cerebral Espástica" />
+                </div>
+                <Divider variant="short" />
+                <TextAreaField label="Observações:" value={f.observacoes} onChange={set('observacoes')} placeholder="Diagnóstico ou observações sobre o praticante" />
+                <TextAreaField label="Alertas médicos:" value={f.alertasTexto} onChange={set('alertasTexto')} placeholder={'Um alerta por linha\nEx.: Utilizar manta macia'} hint="Um alerta por linha — aparecem em destaque no perfil." rows={3} />
+
+                <Divider variant="short" />
+                <SectionTitle>Dados do Responsável</SectionTitle>
+                <div className={s.formGrid}>
+                    <TextField label="Nome:" value={f.nomeResponsavel} onChange={set('nomeResponsavel')} placeholder="Digite o nome do responsável" />
+                    <TextField
+                        label="Telefone (WhatsApp):"
+                        type="tel"
+                        inputMode="tel"
+                        value={f.telefoneResponsavel}
+                        onChange={(e) => setF({ ...f, telefoneResponsavel: formatTelefone(e.target.value) })}
+                        placeholder="(34) 99999-9999"
+                        error={erros.telefoneResponsavel}
+                    />
+                </div>
+
+                <div className={s.formActions}>
+                    {id && (
+                        <Button variant="ghost" onClick={excluir}>
+                            Excluir
+                        </Button>
+                    )}
+                    <Button type="submit" size="lg" disabled={saving}>
+                        Salvar Cadastro
+                    </Button>
+                </div>
+            </form>
+        </AppShell>
+    );
+};

@@ -1,28 +1,55 @@
-/* frontend/src/styles/reset.css */
 *,
 *::before,
 *::after {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 html {
-  font-family: var(--font-family-base);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+    font-family: var(--font-family-base);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
 }
 
-main {
-  padding: 2rem .5rem;
+body {
+    background: var(--fundoBranco);
+    color: var(--corTexto);
+    font-size: var(--font-default-size);
+    line-height: 1.4;
+    min-height: 100dvh;
 }
 
+img {
+    display: block;
+    max-width: 100%;
+}
 
-a,
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
 input,
 textarea,
 select,
 button {
-  text-decoration: none;
-  font-family: inherit;
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    background: none;
+}
+
+ul {
+    list-style: none;
+}
+
+:focus-visible {
+    outline: 3px solid var(--corDourada);
+    outline-offset: 2px;
 }

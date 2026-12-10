@@ -1,3 +1,5 @@
+> ⚠️ **Documento desatualizado** após a reestruturação de dezembro/2026 (PostgreSQL/Supabase, IDs UUID, modo offline e novas telas). Veja [GUIA_OFFLINE_SUPABASE_APK.md](GUIA_OFFLINE_SUPABASE_APK.md).
+
 # 🖥️ Manual de Estrutura e Arquivos — Frontend (EquiTrack)
 
 Este documento tem como objetivo servir como guia oficial para novos desenvolvedores, detalhando a arquitetura, convenções, organização de pastas e arquivos da aplicação Frontend do **EquiTrack**.

@@ -1,0 +1,41 @@
+.card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    aspect-ratio: 151 / 144;
+    padding: 18px 10px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--fundoBrancoCard);
+    color: var(--corPreta);
+    transition: transform 0.1s, box-shadow 0.15s;
+}
+.card:hover {
+    box-shadow: var(--shadow-card);
+}
+.card:active {
+    transform: scale(0.98);
+}
+.label {
+    font-size: 19px;
+    font-weight: 600;
+}
+.icon {
+    flex: 1;
+    max-height: 84px;
+}
+.count {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    min-width: 26px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--corVerdeClaro);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}

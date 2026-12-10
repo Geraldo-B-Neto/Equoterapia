@@ -1,3 +1,5 @@
+> ⚠️ **Documento desatualizado** após a reestruturação de dezembro/2026 (PostgreSQL/Supabase, IDs UUID, modo offline e novas telas). Veja [GUIA_OFFLINE_SUPABASE_APK.md](GUIA_OFFLINE_SUPABASE_APK.md).
+
 # ⚙️ Manual do Backend — EquiTrack
 
 Este documento detalha a arquitetura, dependências, banco de dados e convenções do servidor backend do **EquiTrack**. É o ponto de partida obrigatório para qualquer desenvolvedor que for trabalhar na API.

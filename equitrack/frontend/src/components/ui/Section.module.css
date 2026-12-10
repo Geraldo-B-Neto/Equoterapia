@@ -1,0 +1,40 @@
+.titleWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+.title {
+    font-size: var(--font-h2-size);
+    font-weight: 500;
+}
+.lineGreen,
+.lineGold {
+    display: block;
+    width: 100%;
+    height: 1px;
+    background: var(--corLinha);
+}
+.lineGold {
+    width: 100px;
+    background: var(--corDourada);
+}
+.green,
+.gold,
+.short {
+    border: none;
+    height: 1px;
+    width: 100%;
+    background: var(--corLinha);
+}
+.gold,
+.short {
+    width: 100px;
+    margin: 0 auto;
+    background: var(--corDourada);
+}
+.stack {
+    display: flex;
+    flex-direction: column;
+}

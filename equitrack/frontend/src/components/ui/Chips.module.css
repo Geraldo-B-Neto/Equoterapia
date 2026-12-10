@@ -1,0 +1,32 @@
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+.chip,
+.active {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 2px;
+    font-size: 14px;
+    font-weight: 500;
+    border: 1.5px solid var(--corVerdeClaro);
+    color: var(--corVerdeClaro);
+    background: transparent;
+}
+.active {
+    background: var(--corVerdeClaro);
+    color: #fff;
+}
+.count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.12);
+    font-size: 12px;
+    text-align: center;
+}

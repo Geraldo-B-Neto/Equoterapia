@@ -1,37 +1,155 @@
+// EquiTrack — schema PostgreSQL (compatível com Supabase)
+//
+// - DATABASE_URL: conexão usada pela aplicação (no Supabase, use a URL do pooler / porta 6543 com ?pgbouncer=true)
+// - DIRECT_URL:   conexão direta, usada pelo `prisma migrate` (no Supabase, porta 5432)
+//
+// Todas as entidades sincronizáveis possuem:
+//   id (UUID gerado no cliente ou no servidor), createdAt, updatedAt (servidor),
+//   modifiedAt (relógio do cliente — usado para resolver conflitos "último a editar vence"),
+//   deletedAt (soft delete, para que exclusões também sejam sincronizadas).
+
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
   provider = "prisma-client-js"
 }
 
-model Cavalo {
-  id        Int      @id @default(autoincrement())
-  nome      String
-  raca      String
-  ativo     Boolean  @default(true)
-  createdAt DateTime @default(now())
+enum Role {
+  ADMIN
+  TERAPEUTA
 }
 
-model Praticante {
-  id                  Int      @id @default(autoincrement())
-  nome                String
-  dataNascimento      String
-  diagnostico         String
-  nomeResponsavel     String
-  telefoneResponsavel String
-  ativo               Boolean  @default(true)
-  createdAt           DateTime @default(now())
+enum StatusCavalo {
+  DISPONIVEL
+  EM_SESSAO
+  DESCANSO
+  INDISPONIVEL
+}
+
+enum StatusSessao {
+  EM_ANDAMENTO
+  PENDENTE
+  CONCLUIDA
+  CANCELADA
+}
+
+model Usuario {
+  id              String         @id @default(uuid()) @db.Uuid
+  email           String         @unique
+  senhaHash       String?
+  role            Role           @default(TERAPEUTA)
+  // ID do usuário no Supabase Auth (auth.users.id) quando AUTH_PROVIDER=supabase
+  authProviderId  String?        @unique
+  equoterapeutaId String?        @unique @db.Uuid
+  equoterapeuta   Equoterapeuta? @relation(fields: [equoterapeutaId], references: [id])
+  ativo           Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 }
 
 model Equoterapeuta {
-  id                   Int      @id @default(autoincrement())
-  nome                 String
-  especialidade        String
-  registroProfissional String
-  telefone             String
-  ativo                Boolean  @default(true)
-  createdAt            DateTime @default(now())
+  id             String    @id @default(uuid()) @db.Uuid
+  nome           String
+  especialidade  String
+  crefito        String
+  dataNascimento String?   // AAAA-MM-DD
+  telefone       String?
+  fotoUrl        String?
+  ativo          Boolean   @default(true)
+  usuario        Usuario?
+  sessoes        Sessao[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  modifiedAt     DateTime  @default(now())
+  deletedAt      DateTime?
+
+  @@index([updatedAt])
+}
+
+model Praticante {
+  id                  String    @id @default(uuid()) @db.Uuid
+  nome                String
+  dataNascimento      String    // AAAA-MM-DD
+  condicao            String?   // diagnóstico principal (ex.: Paralisia Cerebral Espástica)
+  observacoes         String?
+  alertas             Json      @default("[]") // string[] — Observações/Alertas médicos
+  nomeResponsavel     String?
+  telefoneResponsavel String?
+  fotoUrl             String?
+  ativo               Boolean   @default(true)
+  sessoes             Sessao[]
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  modifiedAt          DateTime  @default(now())
+  deletedAt           DateTime?
+
+  @@index([updatedAt])
+}
+
+model Cavalo {
+  id             String       @id @default(uuid()) @db.Uuid
+  nome           String
+  raca           String
+  dataNascimento String?
+  status         StatusCavalo @default(DISPONIVEL)
+  recomendacoes  Json         @default("[]") // string[] — Saúde terapêutica / recomendações
+  fotoUrl        String?
+  ativo          Boolean      @default(true)
+  sessoes        Sessao[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  modifiedAt     DateTime     @default(now())
+  deletedAt      DateTime?
+
+  @@index([updatedAt])
+}
+
+model Formulario {
+  id         String    @id @default(uuid()) @db.Uuid
+  titulo     String
+  versao     Int       @default(1)
+  categoria  String    @default("Fisioterapia")
+  descricao  String?
+  ativo      Boolean   @default(true)
+  perguntas  Json      @default("[]") // IPergunta[]
+  sessoes    Sessao[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  modifiedAt DateTime  @default(now())
+  deletedAt  DateTime?
+
+  @@index([updatedAt])
+}
+
+model Sessao {
+  id                 String         @id @default(uuid()) @db.Uuid
+  praticanteId       String         @db.Uuid
+  praticante         Praticante     @relation(fields: [praticanteId], references: [id])
+  cavaloId           String         @db.Uuid
+  cavalo             Cavalo         @relation(fields: [cavaloId], references: [id])
+  formularioId       String         @db.Uuid
+  formulario         Formulario     @relation(fields: [formularioId], references: [id])
+  equoterapeutaId    String?        @db.Uuid
+  equoterapeuta      Equoterapeuta? @relation(fields: [equoterapeutaId], references: [id])
+  status             StatusSessao   @default(EM_ANDAMENTO)
+  inicio             DateTime
+  fim                DateTime?
+  // Cópia das perguntas no momento da aplicação (o formulário pode mudar depois)
+  formularioSnapshot Json           @default("{}")
+  // { [perguntaId]: number | string | string[] }
+  respostas          Json           @default("{}")
+  observacoes        String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  modifiedAt         DateTime       @default(now())
+  deletedAt          DateTime?
+
+  @@index([updatedAt])
+  @@index([praticanteId])
+  @@index([cavaloId])
+  @@index([equoterapeutaId])
 }

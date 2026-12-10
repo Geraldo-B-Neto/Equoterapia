@@ -89,3 +89,7 @@ coverage/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Logs locais do backend/Postgres embutido
+.apilog.txt
+.pglog.txt

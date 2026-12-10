@@ -1,0 +1,74 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { AppShell } from '../../components/layout/AppShell';
+import { Button } from '../../components/ui/Button';
+import { SectionTitle } from '../../components/ui/Section';
+import { EmptyState } from '../../components/ui/States';
+import { useIndex, useList } from '../../hooks/useData';
+import { useSyncState } from '../../hooks/useSync';
+import { db } from '../../lib/db';
+import { syncNow } from '../../lib/sync';
+import { dataHora } from '../../lib/format';
+import { sessaoAberta } from '../../components/cards/SessaoCard';
+import s from '../pages.module.css';
+import styles from './Notificacoes.module.css';
+
+const NOMES: Record<string, string> = { sessoes: 'Sessão', praticantes: 'Praticante', cavalos: 'Cavalo', equoterapeutas: 'Equoterapeuta', formularios: 'Formulário' };
+
+/** Central de avisos: sessões a finalizar + situação da sincronização. */
+export const Notificacoes: React.FC = () => {
+    const sync = useSyncState();
+    const dirty = useLiveQuery(() => db.dirty.toArray(), []);
+    const sessoes = useList('sessoes');
+    const praticantes = useIndex('praticantes');
+    const abertas = (sessoes ?? []).filter(sessaoAberta).sort((a, b) => a.inicio.localeCompare(b.inicio));
+
+    return (
+        <AppShell title="Notificações" width="narrow">
+            <div className={s.stack}>
+                <SectionTitle>Sessões aguardando finalização</SectionTitle>
+                {abertas.length ? (
+                    <ul className={styles.list}>
+                        {abertas.map((x) => (
+                            <li key={x.id}>
+                                <Link to={`/sessoes/${x.id}/aplicar`} className={styles.item}>
+                                    <strong>{praticantes?.get(x.praticanteId)?.nome ?? 'Praticante'}</strong>
+                                    <span>
+                                        {x.formularioSnapshot.titulo} · iniciada em {dataHora(x.inicio)}
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <EmptyState title="Nenhuma sessão pendente." />
+                )}
+
+                <SectionTitle>Sincronização</SectionTitle>
+                <p className={s.muted}>
+                    {sync.lastSyncAt ? `Última sincronização: ${dataHora(sync.lastSyncAt)}` : 'Ainda não sincronizado com o servidor.'}
+                    {sync.message && ` · ${sync.message}`}
+                </p>
+                {dirty?.length ? (
+                    <ul className={styles.list}>
+                        {dirty.map((d) => (
+                            <li key={d.key} className={`${styles.item} ${d.error ? styles.error : ''}`}>
+                                <strong>
+                                    {NOMES[d.entity]} {d.error ? '— erro ao enviar' : '— aguardando envio'}
+                                </strong>
+                                <span>Alterado em {dataHora(d.modifiedAt)}</span>
+                                {d.error && <code>{d.error}</code>}
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <EmptyState title="Tudo sincronizado." />
+                )}
+                <Button className={s.cta} onClick={() => syncNow()} disabled={sync.phase === 'syncing'}>
+                    {sync.phase === 'syncing' ? 'Sincronizando…' : 'Sincronizar agora'}
+                </Button>
+            </div>
+        </AppShell>
+    );
+};

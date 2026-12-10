@@ -1,1 +1,0 @@
-export { CavaloCard } from './CavaloCard';

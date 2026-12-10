@@ -1,70 +1,73 @@
 
 # 🐴 EquiTrack - Sistema de Gestão de Equoterapia
 
-Sistema completo para gerenciamento de cavalos, praticantes e equoterapeutas.
+Gestão de praticantes, cavalos, equoterapeutas, formulários de avaliação e sessões.
+Funciona no navegador (celular e desktop) e como **APK Android com modo offline**: as sessões
+são registradas no aparelho sem internet e enviadas ao banco assim que a conexão volta.
+
+> Detalhes de arquitetura, sincronização offline, migração para o Supabase e geração do APK:
+> **[docs/GUIA_OFFLINE_SUPABASE_APK.md](docs/GUIA_OFFLINE_SUPABASE_APK.md)**
 
 ---
 
 ## 🚀 Pré-requisitos
 
-Antes de começar, você precisará ter instalado em sua máquina:
-* [Node.js](https://nodejs.org/) (Versão 18 ou superior)
+* [Node.js](https://nodejs.org/) 20 ou superior
 * [Git](https://git-scm.com/)
+* Para o APK: [Android Studio](https://developer.android.com/studio) (traz o JDK e o SDK Android)
 
 ---
 
-## 🛠️ Como Baixar e Executar o Projeto
+## 💻 Executando em desenvolvimento
 
-### 1. Clonar o Repositório
+Abra **três terminais**:
+
+**1. Banco de dados (PostgreSQL local, sem Docker)**
 ```bash
-git clone https://github.com/SEU_USUARIO/equitrack.git
-cd equitrack
-
+cd equitrack/backend
+npm install
+cp .env.example .env
+npm run db:local          # deixa este terminal aberto
 ```
 
-### 2. Instalar Dependências e Configurar o Banco de Dados
-
-Execute o comando de setup na raiz. Ele instalará os pacotes do Backend e do Frontend, além de gerar o banco SQLite via Prisma:
-
+**2. API**
 ```bash
-npm run setup
-
+cd equitrack/backend
+npx prisma migrate deploy  # cria as tabelas (só na primeira vez ou após mudanças)
+npm run db:seed            # dados de exemplo (opcional)
+npm run dev                # http://localhost:3000
 ```
+
+**3. Frontend**
+```bash
+cd equitrack/frontend
+npm install
+npm run dev                # http://localhost:5173
+```
+
+Logins do seed:
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Administrador | admin@equitrack.com | admin123 |
+| Equoterapeuta | terapeuta@equitrack.com | terapeuta123 |
 
 ---
 
-## 💻 Executando a Aplicação
+## 📱 Gerando o APK
 
-Para rodar os serviços, abra dois terminais na raiz do projeto:
-
-* **Terminal 1 (Backend - API REST):**
 ```bash
-npm run dev:backend
-
+cd equitrack/frontend
+# defina no .env a URL da API acessível pelo celular, ex.: VITE_API_URL=http://192.168.0.10:3000/api
+npm run cap:sync           # build + copia para o projeto Android
+npm run android:open       # abre no Android Studio (Build > Build APK)
 ```
 
-
-> O servidor iniciará em `http://localhost:3000`
-
-
-* **Terminal 2 (Frontend - React):**
-```bash
-npm run dev:frontend
-
-```
-
-
-> O aplicativo web abrirá em `http://localhost:5173`
-
-
+Ou direto pelo terminal: `npm run android:apk` → `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ---
 
-## 📦 Stack Utilizada
+## 📦 Stack
 
-* **Frontend:** React, TypeScript, Vite, React Router, Axios
-* **Backend:** Node.js, Express, Prisma ORM, SQLite
-
-```
-
-```
+* **Frontend:** React 18, TypeScript, Vite, React Router, Dexie (IndexedDB), Capacitor (Android)
+* **Backend:** Node.js, Express 5, Prisma, PostgreSQL (pronto para Supabase), Zod, JWT

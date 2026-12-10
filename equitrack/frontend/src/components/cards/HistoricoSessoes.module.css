@@ -1,0 +1,13 @@
+.wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.center {
+    display: flex;
+    justify-content: center;
+}
+.more {
+    align-self: center;
+    margin-top: 12px;
+}

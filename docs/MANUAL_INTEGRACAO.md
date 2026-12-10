@@ -1,3 +1,5 @@
+> ⚠️ **Documento desatualizado** após a reestruturação de dezembro/2026 (PostgreSQL/Supabase, IDs UUID, modo offline e novas telas). Veja [GUIA_OFFLINE_SUPABASE_APK.md](GUIA_OFFLINE_SUPABASE_APK.md).
+
 # 🔗 Manual de Integração — Frontend ↔ Backend (EquiTrack)
 
 Este documento explica como o frontend React e o backend Express se comunicam, qual o fluxo de dados de ponta a ponta, e as convenções que garantem o funcionamento da integração. É o documento obrigatório para entender como as duas camadas se conectam.

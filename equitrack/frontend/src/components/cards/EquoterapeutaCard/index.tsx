@@ -1,1 +1,0 @@
-export { EquoterapeutaCard } from './EquoterapeutaCard';
