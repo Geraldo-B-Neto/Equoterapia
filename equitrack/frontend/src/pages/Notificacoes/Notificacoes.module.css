@@ -20,3 +20,29 @@
     color: var(--corVermelha);
     word-break: break-word;
 }
+
+.progresso {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid rgba(45, 74, 39, 0.25);
+}
+.progressoTexto {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+}
+.progressoTrack {
+    height: 8px;
+    background: #e3e1da;
+    overflow: hidden;
+}
+.progressoTrack span {
+    display: block;
+    height: 100%;
+    background: var(--corVerdeClaro);
+    transition: width 0.3s ease;
+}

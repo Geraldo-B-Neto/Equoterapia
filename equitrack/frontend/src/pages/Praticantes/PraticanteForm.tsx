@@ -9,6 +9,7 @@ import { Loading } from '../../components/ui/States';
 import { useRecord } from '../../hooks/useData';
 import { remove, save } from '../../lib/repo';
 import { formatTelefone, somenteDigitos } from '../../lib/format';
+import { hoje, irParaPrimeiroErro, linhas, validarData, validarTelefone } from '../../lib/validacao';
 import s from '../pages.module.css';
 
 const vazio = { nome: '', dataNascimento: '', condicao: '', observacoes: '', alertasTexto: '', nomeResponsavel: '', telefoneResponsavel: '', fotoUrl: null as string | null };
@@ -42,27 +43,30 @@ export const PraticanteForm: React.FC = () => {
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         const er: Record<string, string> = {};
+        if (!f.fotoUrl) er.fotoUrl = 'Adicione uma foto do praticante.';
         if (!f.nome.trim()) er.nome = 'Informe o nome.';
-        if (!f.dataNascimento) er.dataNascimento = 'Informe a data de nascimento.';
-        else if (f.dataNascimento > new Date().toISOString().slice(0, 10)) er.dataNascimento = 'Data no futuro.';
-        const tel = somenteDigitos(f.telefoneResponsavel);
-        if (tel && tel.length < 10) er.telefoneResponsavel = 'Telefone incompleto (DDD + número).';
+        const eData = validarData(f.dataNascimento);
+        if (eData) er.dataNascimento = eData;
+        if (!f.condicao.trim()) er.condicao = 'Informe a condição / diagnóstico.';
+        if (!f.observacoes.trim()) er.observacoes = 'Informe as observações.';
+        if (!linhas(f.alertasTexto).length) er.alertasTexto = 'Informe ao menos um alerta médico (ou escreva "Nenhum").';
+        if (!f.nomeResponsavel.trim()) er.nomeResponsavel = 'Informe o nome do responsável.';
+        const eTel = validarTelefone(f.telefoneResponsavel);
+        if (eTel) er.telefoneResponsavel = eTel;
         setErros(er);
-        if (Object.keys(er).length) return;
+        if (Object.keys(er).length) return irParaPrimeiroErro();
+        const tel = somenteDigitos(f.telefoneResponsavel);
 
         setSaving(true);
         const rec = await save('praticantes', {
             ...(id ? { id } : {}),
             nome: f.nome.trim(),
             dataNascimento: f.dataNascimento,
-            condicao: f.condicao.trim() || null,
-            observacoes: f.observacoes.trim() || null,
-            alertas: f.alertasTexto
-                .split('\n')
-                .map((x) => x.trim())
-                .filter(Boolean),
-            nomeResponsavel: f.nomeResponsavel.trim() || null,
-            telefoneResponsavel: tel || null,
+            condicao: f.condicao.trim(),
+            observacoes: f.observacoes.trim(),
+            alertas: linhas(f.alertasTexto),
+            nomeResponsavel: f.nomeResponsavel.trim(),
+            telefoneResponsavel: tel,
             fotoUrl: f.fotoUrl,
             ativo: true,
         });
@@ -79,21 +83,22 @@ export const PraticanteForm: React.FC = () => {
         <AppShell title={id ? 'Editar Praticante' : 'Cadastro de Praticantes'} width="narrow">
             <form className={s.form} onSubmit={submit} noValidate>
                 <SectionTitle>Dados do Praticante</SectionTitle>
-                <PhotoPicker value={f.fotoUrl} onChange={(v) => setF({ ...f, fotoUrl: v })} />
+                <p className={s.muted}>Todos os campos são obrigatórios.</p>
+                <PhotoPicker value={f.fotoUrl} onChange={(v) => setF({ ...f, fotoUrl: v })} error={erros.fotoUrl} />
                 <Divider variant="short" />
                 <div className={s.formGrid}>
                     <TextField label="Nome:" className={s.span2} value={f.nome} onChange={set('nome')} placeholder="Digite o nome do praticante" error={erros.nome} autoComplete="off" />
-                    <TextField label="Data de Nascimento:" type="date" value={f.dataNascimento} onChange={set('dataNascimento')} error={erros.dataNascimento} max={new Date().toISOString().slice(0, 10)} />
-                    <TextField label="Condição / Diagnóstico principal:" value={f.condicao} onChange={set('condicao')} placeholder="Ex.: Paralisia Cerebral Espástica" />
+                    <TextField label="Data de Nascimento:" type="date" value={f.dataNascimento} onChange={set('dataNascimento')} error={erros.dataNascimento} max={hoje()} />
+                    <TextField label="Condição / Diagnóstico principal:" value={f.condicao} onChange={set('condicao')} placeholder="Ex.: Paralisia Cerebral Espástica" error={erros.condicao} />
                 </div>
                 <Divider variant="short" />
-                <TextAreaField label="Observações:" value={f.observacoes} onChange={set('observacoes')} placeholder="Diagnóstico ou observações sobre o praticante" />
-                <TextAreaField label="Alertas médicos:" value={f.alertasTexto} onChange={set('alertasTexto')} placeholder={'Um alerta por linha\nEx.: Utilizar manta macia'} hint="Um alerta por linha — aparecem em destaque no perfil." rows={3} />
+                <TextAreaField label="Observações:" value={f.observacoes} onChange={set('observacoes')} placeholder="Diagnóstico ou observações sobre o praticante" error={erros.observacoes} />
+                <TextAreaField label="Alertas médicos:" value={f.alertasTexto} onChange={set('alertasTexto')} placeholder={'Um alerta por linha\nEx.: Utilizar manta macia'} hint="Um alerta por linha — aparecem em destaque no perfil." rows={3} error={erros.alertasTexto} />
 
                 <Divider variant="short" />
                 <SectionTitle>Dados do Responsável</SectionTitle>
                 <div className={s.formGrid}>
-                    <TextField label="Nome:" value={f.nomeResponsavel} onChange={set('nomeResponsavel')} placeholder="Digite o nome do responsável" />
+                    <TextField label="Nome:" value={f.nomeResponsavel} onChange={set('nomeResponsavel')} placeholder="Digite o nome do responsável" error={erros.nomeResponsavel} />
                     <TextField
                         label="Telefone (WhatsApp):"
                         type="tel"

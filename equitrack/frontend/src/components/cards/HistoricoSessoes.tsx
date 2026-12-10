@@ -10,9 +10,10 @@ import { SessaoMiniCard, sessaoAberta } from './SessaoCard';
 import styles from './HistoricoSessoes.module.css';
 
 /** Histórico usado nos perfis: sessões pendentes em destaque + concluídas em sanfona. */
-export const HistoricoSessoes: React.FC<{ sessoes: ISessao[]; mostrar: ('praticante' | 'cavalo')[] }> = ({ sessoes, mostrar }) => {
+export const HistoricoSessoes: React.FC<{ sessoes: ISessao[]; mostrar: ('praticante' | 'cavalo' | 'equoterapeuta')[] }> = ({ sessoes, mostrar }) => {
     const praticantes = useIndex('praticantes');
     const cavalos = useIndex('cavalos');
+    const equoterapeutas = useIndex('equoterapeutas');
 
     const { abertas, concluidas } = useMemo(() => {
         const ord = [...sessoes].filter((s) => s.status !== 'CANCELADA').sort((a, b) => (b.fim ?? b.inicio).localeCompare(a.fim ?? a.inicio));
@@ -22,7 +23,15 @@ export const HistoricoSessoes: React.FC<{ sessoes: ISessao[]; mostrar: ('pratica
 
     if (!abertas.length && !concluidas.length) return <EmptyState title="Nenhuma sessão registrada." />;
 
-    const card = (s: ISessao) => <SessaoMiniCard sessao={s} praticante={praticantes?.get(s.praticanteId)} cavalo={cavalos?.get(s.cavaloId)} mostrar={mostrar} />;
+    const card = (s: ISessao) => (
+        <SessaoMiniCard
+            sessao={s}
+            praticante={praticantes?.get(s.praticanteId)}
+            cavalo={cavalos?.get(s.cavaloId)}
+            equoterapeuta={s.equoterapeutaId ? equoterapeutas?.get(s.equoterapeutaId) : undefined}
+            mostrar={mostrar}
+        />
+    );
 
     return (
         <div className={styles.wrap}>

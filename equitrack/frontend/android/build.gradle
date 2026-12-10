@@ -24,6 +24,19 @@ allprojects {
     }
 }
 
+// Alguns plugins do Capacitor (ex.: local-notifications) exigem o JDK 21 instalado (kotlin.jvmToolchain(21)).
+// Aqui eles passam a compilar com o JDK que está rodando o Gradle (ex.: o JDK 25 do Android Studio),
+// mantendo o bytecode em Java 21 — o resultado no APK é o mesmo.
+subprojects {
+    afterEvaluate { p ->
+        def kotlinExt = p.extensions.findByName('kotlin')
+        if (kotlinExt != null) {
+            kotlinExt.jvmToolchain(JavaVersion.current().majorVersion.toInteger())
+            kotlinExt.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+        }
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }

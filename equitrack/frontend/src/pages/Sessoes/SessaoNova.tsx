@@ -9,7 +9,7 @@ import { Loading } from '../../components/ui/States';
 import { useList } from '../../hooks/useData';
 import { useAuth } from '../../hooks/useAuth';
 import { save } from '../../lib/repo';
-import { STATUS_CAVALO_LABEL } from '../Cavalos/statusCavalo';
+import { CAVALO_BLOQUEADO, STATUS_CAVALO_LABEL } from '../Cavalos/statusCavalo';
 import s from '../pages.module.css';
 import styles from './Sessao.module.css';
 
@@ -17,18 +17,21 @@ import styles from './Sessao.module.css';
 export const SessaoNova: React.FC = () => {
     const [params] = useSearchParams();
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, isAdmin } = useAuth();
     const praticantes = useList('praticantes');
     const cavalos = useList('cavalos');
     const formularios = useList('formularios');
+    const equoterapeutas = useList('equoterapeutas');
 
     const [praticanteId, setPraticanteId] = useState(params.get('praticante') ?? '');
     const [cavaloId, setCavaloId] = useState(params.get('cavalo') ?? '');
     const [formularioId, setFormularioId] = useState(params.get('formulario') ?? '');
+    const [equoterapeutaId, setEquoterapeutaId] = useState(user?.equoterapeutaId ?? '');
     const [saving, setSaving] = useState(false);
 
     const ativos = useMemo(() => (formularios ?? []).filter((f) => f.ativo).sort((a, b) => a.titulo.localeCompare(b.titulo)), [formularios]);
     const pratOrd = useMemo(() => [...(praticantes ?? [])].filter((p) => p.ativo !== false).sort((a, b) => a.nome.localeCompare(b.nome)), [praticantes]);
+    const eqOrd = useMemo(() => [...(equoterapeutas ?? [])].filter((e) => e.ativo !== false).sort((a, b) => a.nome.localeCompare(b.nome)), [equoterapeutas]);
     const cavOrd = useMemo(() => [...(cavalos ?? [])].filter((c) => c.ativo !== false).sort((a, b) => a.nome.localeCompare(b.nome)), [cavalos]);
 
     useEffect(() => {
@@ -38,18 +41,23 @@ export const SessaoNova: React.FC = () => {
     const praticante = pratOrd.find((p) => p.id === praticanteId);
     const cavalo = cavOrd.find((c) => c.id === cavaloId);
     const formulario = ativos.find((f) => f.id === formularioId);
-    const cavaloOcupado = cavalo && cavalo.status !== 'DISPONIVEL';
+    const cavaloBloqueado = !!cavalo && CAVALO_BLOQUEADO.includes(cavalo.status);
+    const cavaloEmSessao = cavalo?.status === 'EM_SESSAO';
+    // Terapeuta: sempre ele mesmo. Admin: escolhe quem conduz a sessão.
+    const responsavelId = isAdmin ? equoterapeutaId : user?.equoterapeutaId ?? '';
+    const responsavel = (equoterapeutas ?? []).find((e) => e.id === responsavelId);
+    const podeIniciar = !!praticante && !!cavalo && !!formulario && !cavaloBloqueado && !!responsavelId && !saving;
 
-    if (!praticantes || !cavalos || !formularios) return <Loading />;
+    if (!praticantes || !cavalos || !formularios || !equoterapeutas) return <Loading />;
 
     const iniciar = async () => {
-        if (!praticante || !cavalo || !formulario) return;
+        if (!praticante || !cavalo || !formulario || !podeIniciar) return;
         setSaving(true);
         const sessao = await save('sessoes', {
             praticanteId: praticante.id,
             cavaloId: cavalo.id,
             formularioId: formulario.id,
-            equoterapeutaId: user?.equoterapeutaId ?? null,
+            equoterapeutaId: responsavelId,
             status: 'PENDENTE',
             inicio: new Date().toISOString(),
             fim: null,
@@ -90,15 +98,38 @@ export const SessaoNova: React.FC = () => {
                         label="Cavalo"
                         value={cavaloId}
                         onChange={(e) => setCavaloId(e.target.value)}
-                        hint={cavaloOcupado ? `Atenção: ${cavalo!.nome} está "${STATUS_CAVALO_LABEL[cavalo!.status]}".` : undefined}
+                        error={cavaloBloqueado ? `${cavalo!.nome} está em "${STATUS_CAVALO_LABEL[cavalo!.status]}" e não pode realizar sessões.` : undefined}
+                        hint={cavaloEmSessao ? `Atenção: ${cavalo!.nome} já está em outra sessão.` : undefined}
                     >
                         <option value="">Selecione…</option>
                         {cavOrd.map((c) => (
-                            <option key={c.id} value={c.id}>
+                            <option key={c.id} value={c.id} disabled={CAVALO_BLOQUEADO.includes(c.status)}>
                                 {c.nome} — {STATUS_CAVALO_LABEL[c.status]}
+                                {CAVALO_BLOQUEADO.includes(c.status) ? ' (indisponível para sessão)' : ''}
                             </option>
                         ))}
                     </SelectField>
+
+                    {isAdmin ? (
+                        <SelectField
+                            label="Equoterapeuta responsável"
+                            value={equoterapeutaId}
+                            onChange={(e) => setEquoterapeutaId(e.target.value)}
+                            hint={!eqOrd.length ? 'Cadastre um equoterapeuta primeiro.' : undefined}
+                        >
+                            <option value="">Selecione…</option>
+                            {eqOrd.map((e) => (
+                                <option key={e.id} value={e.id}>
+                                    {e.nome} — {e.especialidade}
+                                </option>
+                            ))}
+                        </SelectField>
+                    ) : (
+                        <p className={s.muted}>
+                            Equoterapeuta responsável: <strong>{responsavel?.nome ?? user?.nome}</strong>
+                            {!responsavelId && ' — seu usuário não está ligado a um cadastro de equoterapeuta. Peça ao administrador.'}
+                        </p>
+                    )}
 
                     <SelectField label="Formulário" value={formularioId} onChange={(e) => setFormularioId(e.target.value)} hint={!ativos.length ? 'Nenhum formulário ativo.' : undefined}>
                         <option value="">Selecione…</option>
@@ -110,7 +141,7 @@ export const SessaoNova: React.FC = () => {
                     </SelectField>
 
                     <div className={s.formActions}>
-                        <Button size="lg" onClick={iniciar} disabled={!praticante || !cavalo || !formulario || saving}>
+                        <Button size="lg" onClick={iniciar} disabled={!podeIniciar}>
                             {saving ? 'Iniciando…' : 'Iniciar Sessão'}
                         </Button>
                     </div>

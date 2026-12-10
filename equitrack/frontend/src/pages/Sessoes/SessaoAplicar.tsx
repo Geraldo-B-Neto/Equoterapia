@@ -2,13 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
+import { TextAreaField } from '../../components/ui/Field';
+import { Anexos } from '../../components/ui/Anexos';
 import { SectionTitle } from '../../components/ui/Section';
 import { Loading, EmptyState } from '../../components/ui/States';
 import { PerguntaInput, respondida } from '../../components/perguntas/PerguntaInput';
 import { useRecord } from '../../hooks/useData';
 import { save } from '../../lib/repo';
 import { duracao } from '../../lib/format';
-import { Resposta } from '../../types';
+import { IAnexo, ISessao, Resposta } from '../../types';
 import { ParticipantesCard } from './ParticipantesCard';
 import s from '../pages.module.css';
 import styles from './Sessao.module.css';
@@ -20,8 +22,10 @@ export const SessaoAplicar: React.FC = () => {
     const sessao = useRecord('sessoes', id);
     const praticante = useRecord('praticantes', sessao?.praticanteId);
     const cavalo = useRecord('cavalos', sessao?.cavaloId);
+    const equoterapeuta = useRecord('equoterapeutas', sessao?.equoterapeutaId ?? undefined);
 
     const [respostas, setRespostas] = useState<Record<string, Resposta>>({});
+    const [observacoes, setObservacoes] = useState('');
     const [erros, setErros] = useState<Record<string, string>>({});
     const [salvoEm, setSalvoEm] = useState<Date | null>(null);
     const [, tick] = useState(0);
@@ -32,6 +36,7 @@ export const SessaoAplicar: React.FC = () => {
         if (sessao && !loaded.current) {
             loaded.current = true;
             setRespostas(sessao.respostas ?? {});
+            setObservacoes(sessao.observacoes ?? '');
         }
     }, [sessao]);
 
@@ -41,15 +46,34 @@ export const SessaoAplicar: React.FC = () => {
         return () => clearInterval(t);
     }, []);
 
-    // salva rascunho automaticamente (debounce) — nada se perde se o app fechar
-    const persist = (next: Record<string, Resposta>) => {
+    // Salva o rascunho automaticamente (debounce de 700 ms). Se o app for minimizado/fechado
+    // antes disso, a gravação pendente é feita na hora (visibilitychange/pagehide).
+    const pendente = useRef<Partial<ISessao> | null>(null);
+    const gravarPendente = async () => {
         clearTimeout(timer.current);
-        timer.current = setTimeout(async () => {
-            await save('sessoes', { id, respostas: next });
-            setSalvoEm(new Date());
-        }, 700);
+        const patch = pendente.current;
+        if (!patch || !id) return;
+        pendente.current = null;
+        await save('sessoes', { id, ...patch });
+        setSalvoEm(new Date());
     };
-    useEffect(() => () => clearTimeout(timer.current), []);
+    const persist = (patch: Partial<ISessao>) => {
+        pendente.current = { ...(pendente.current ?? {}), ...patch };
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => void gravarPendente(), 700);
+    };
+    useEffect(() => {
+        const flush = () => void gravarPendente();
+        const onVis = () => document.visibilityState === 'hidden' && flush();
+        document.addEventListener('visibilitychange', onVis);
+        window.addEventListener('pagehide', flush);
+        return () => {
+            document.removeEventListener('visibilitychange', onVis);
+            window.removeEventListener('pagehide', flush);
+            flush(); // saiu da tela: grava o que faltava
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id]);
 
     if (sessao === undefined) return <Loading />;
     if (sessao === null)
@@ -66,7 +90,18 @@ export const SessaoAplicar: React.FC = () => {
         const next = { ...respostas, [pid]: v };
         setRespostas(next);
         if (erros[pid]) setErros((e) => ({ ...e, [pid]: '' }));
-        persist(next);
+        persist({ respostas: next });
+    };
+
+    const onObservacoes = (v: string) => {
+        setObservacoes(v);
+        persist({ observacoes: v });
+    };
+
+    const onAnexos = async (v: IAnexo[]) => {
+        await gravarPendente();
+        await save('sessoes', { id: sessao.id, anexos: v });
+        setSalvoEm(new Date());
     };
 
     const liberarCavalo = async () => {
@@ -74,8 +109,9 @@ export const SessaoAplicar: React.FC = () => {
     };
 
     const salvarRascunho = async () => {
+        pendente.current = null;
         clearTimeout(timer.current);
-        await save('sessoes', { id: sessao.id, respostas, status: 'PENDENTE' });
+        await save('sessoes', { id: sessao.id, respostas, observacoes: observacoes.trim() || null, status: 'PENDENTE' });
         navigate('/sessoes?status=PENDENTE');
     };
 
@@ -91,14 +127,16 @@ export const SessaoAplicar: React.FC = () => {
         }
         const semResposta = perguntas.filter((p) => !respondida(respostas[p.id])).length;
         if (semResposta && !window.confirm(`${semResposta} pergunta(s) sem resposta. Finalizar mesmo assim?`)) return;
+        pendente.current = null;
         clearTimeout(timer.current);
-        await save('sessoes', { id: sessao.id, respostas, status: 'CONCLUIDA', fim: new Date().toISOString() });
+        await save('sessoes', { id: sessao.id, respostas, observacoes: observacoes.trim() || null, status: 'CONCLUIDA', fim: new Date().toISOString() });
         await liberarCavalo();
         navigate(`/sessoes/${sessao.id}`, { replace: true });
     };
 
     const cancelar = async () => {
         if (!window.confirm('Cancelar esta sessão? As respostas serão descartadas.')) return;
+        pendente.current = null;
         clearTimeout(timer.current);
         await save('sessoes', { id: sessao.id, status: 'CANCELADA', fim: new Date().toISOString() });
         await liberarCavalo();
@@ -112,7 +150,7 @@ export const SessaoAplicar: React.FC = () => {
             <div className={styles.layout}>
                 <div className={styles.side}>
                     <SectionTitle>Participantes da Sessão</SectionTitle>
-                    <ParticipantesCard sessao={sessao} praticante={praticante} cavalo={cavalo} />
+                    <ParticipantesCard sessao={sessao} praticante={praticante} cavalo={cavalo} equoterapeuta={equoterapeuta} />
                     <div className={styles.meta}>
                         <SectionTitle>{sessao.formularioSnapshot.titulo} v{sessao.formularioSnapshot.versao}</SectionTitle>
                         <span>Tempo de Sessão: {duracao(sessao.inicio)}</span>
@@ -129,6 +167,22 @@ export const SessaoAplicar: React.FC = () => {
                                 <PerguntaInput pergunta={p} numero={i + 1} value={respostas[p.id]} onChange={(v) => onChange(p.id, v)} error={erros[p.id]} />
                             </div>
                         ))}
+                    </div>
+
+                    <div className={styles.bloco}>
+                        <SectionTitle as="h3">Observação clínica</SectionTitle>
+                        <TextAreaField
+                            label="Como foi a sessão? (aparece no relatório e na evolução)"
+                            value={observacoes}
+                            onChange={(e) => onObservacoes(e.target.value)}
+                            rows={4}
+                            placeholder="Ex.: boa resposta ao trote, manteve a postura com pouca ajuda…"
+                        />
+                    </div>
+
+                    <div className={styles.bloco}>
+                        <SectionTitle as="h3">Imagens da sessão</SectionTitle>
+                        <Anexos value={sessao.anexos ?? []} onChange={onAnexos} />
                     </div>
 
                     <div className={`${styles.acoes} no-print`}>

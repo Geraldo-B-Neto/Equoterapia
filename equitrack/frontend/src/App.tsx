@@ -8,6 +8,7 @@ import { SessoesList } from './pages/Sessoes/SessoesList';
 import { SessaoNova } from './pages/Sessoes/SessaoNova';
 import { SessaoAplicar } from './pages/Sessoes/SessaoAplicar';
 import { SessaoDetalhe } from './pages/Sessoes/SessaoDetalhe';
+import { SessaoRelatorio } from './pages/Sessoes/SessaoRelatorio';
 import { PraticantesList } from './pages/Praticantes/PraticantesList';
 import { PraticanteForm } from './pages/Praticantes/PraticanteForm';
 import { PraticantePerfil } from './pages/Praticantes/PraticantePerfil';
@@ -45,14 +46,13 @@ export const App: React.FC = () => (
                     <Route path="/sessoes/nova" element={<SessaoNova />} />
                     <Route path="/sessoes/:id" element={<SessaoDetalhe />} />
                     <Route path="/sessoes/:id/aplicar" element={<SessaoAplicar />} />
+                    <Route path="/sessoes/:id/relatorio" element={<SessaoRelatorio />} />
 
                     <Route path="/praticantes" element={<PraticantesList />} />
-                    <Route path="/praticantes/novo" element={<PraticanteForm />} />
                     <Route path="/praticantes/editar/:id" element={<PraticanteForm />} />
                     <Route path="/praticantes/:id" element={<PraticantePerfil />} />
 
                     <Route path="/cavalos" element={<CavalosList />} />
-                    <Route path="/cavalos/novo" element={<CavaloForm />} />
                     <Route path="/cavalos/editar/:id" element={<CavaloForm />} />
                     <Route path="/cavalos/:id" element={<CavaloPerfil />} />
 
@@ -64,6 +64,8 @@ export const App: React.FC = () => (
 
                     <Route element={<AdminOnly />}>
                         <Route path="/equoterapeutas" element={<EquoterapeutasList />} />
+                        <Route path="/praticantes/novo" element={<PraticanteForm />} />
+                        <Route path="/cavalos/novo" element={<CavaloForm />} />
                         <Route path="/equoterapeutas/novo" element={<EquoterapeutaForm />} />
                         <Route path="/equoterapeutas/editar/:id" element={<EquoterapeutaForm />} />
                         <Route path="/equoterapeutas/:id" element={<EquoterapeutaPerfil />} />

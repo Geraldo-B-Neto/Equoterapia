@@ -96,7 +96,16 @@ export interface ISessao extends SyncFields {
     fim?: string | null;
     formularioSnapshot: IFormularioSnapshot;
     respostas: Record<string, Resposta>;
+    /** Observação clínica escrita pelo equoterapeuta (aparece no relatório e na evolução). */
     observacoes?: string | null;
+    /** Imagens anexadas à sessão (câmera ou galeria), comprimidas. */
+    anexos?: IAnexo[];
+}
+
+export interface IAnexo {
+    id: string;
+    dataUrl: string;
+    criadoEm: string;
 }
 
 export interface EntityMap {

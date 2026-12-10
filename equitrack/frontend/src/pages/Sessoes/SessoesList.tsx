@@ -23,6 +23,7 @@ export const SessoesList: React.FC = () => {
     const sessoes = useList('sessoes');
     const praticantes = useIndex('praticantes');
     const cavalos = useIndex('cavalos');
+    const equoterapeutas = useIndex('equoterapeutas');
 
     const filtradas = useMemo(() => {
         if (!sessoes) return undefined;
@@ -32,11 +33,11 @@ export const SessoesList: React.FC = () => {
             .filter((x) => (filtro === 'TODAS' ? true : filtro === 'PENDENTE' ? sessaoAberta(x) : x.status === 'CONCLUIDA'))
             .filter((x) => {
                 if (!q) return true;
-                const alvo = [praticantes?.get(x.praticanteId)?.nome, cavalos?.get(x.cavaloId)?.nome, x.formularioSnapshot?.titulo].join(' ');
+                const alvo = [praticantes?.get(x.praticanteId)?.nome, cavalos?.get(x.cavaloId)?.nome, x.equoterapeutaId ? equoterapeutas?.get(x.equoterapeutaId)?.nome : '', x.formularioSnapshot?.titulo].join(' ');
                 return normalizar(alvo).includes(q);
             })
             .sort((a, b) => (ordem === 'recentes' ? -1 : 1) * (a.fim ?? a.inicio).localeCompare(b.fim ?? b.inicio));
-    }, [sessoes, praticantes, cavalos, filtro, busca, ordem]);
+    }, [sessoes, praticantes, cavalos, equoterapeutas, filtro, busca, ordem]);
 
     const counts = useMemo(() => {
         const v = (sessoes ?? []).filter((x) => x.status !== 'CANCELADA');
@@ -55,7 +56,7 @@ export const SessoesList: React.FC = () => {
                 <SectionTitle underline="gold">Histórico de Sessões</SectionTitle>
 
                 <div className={s.toolbar}>
-                    <SearchInput value={busca} onChange={setBusca} placeholder="Busque por praticantes, cavalos…" />
+                    <SearchInput value={busca} onChange={setBusca} placeholder="Busque por praticantes, cavalos, equoterapeutas…" />
                     <div className={s.filterRow}>
                         <span>Filtro de Pesquisa:</span>
                         <Chips
@@ -82,7 +83,13 @@ export const SessoesList: React.FC = () => {
                 ) : visible.length ? (
                     <div className={`${s.list} ${s.listSeparated}`}>
                         {visible.map((x) => (
-                            <SessaoCard key={x.id} sessao={x} praticante={praticantes?.get(x.praticanteId)} cavalo={cavalos?.get(x.cavaloId)} />
+                            <SessaoCard
+                                key={x.id}
+                                sessao={x}
+                                praticante={praticantes?.get(x.praticanteId)}
+                                cavalo={cavalos?.get(x.cavaloId)}
+                                equoterapeuta={x.equoterapeutaId ? equoterapeutas?.get(x.equoterapeutaId) : undefined}
+                            />
                         ))}
                     </div>
                 ) : (

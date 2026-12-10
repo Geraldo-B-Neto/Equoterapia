@@ -13,6 +13,7 @@ import { db } from '../../lib/db';
 import { remote, messageOf } from '../../lib/remote';
 import { isOnline } from '../../lib/network';
 import { formatTelefone, somenteDigitos } from '../../lib/format';
+import { hoje, irParaPrimeiroErro, validarData, validarTelefone } from '../../lib/validacao';
 import s from '../pages.module.css';
 
 const vazio = { nome: '', especialidade: 'Fisioterapia', crefito: '', dataNascimento: '', telefone: '', fotoUrl: null as string | null, email: '', senha: '' };
@@ -46,7 +47,12 @@ export const EquoterapeutaForm: React.FC = () => {
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         const er: Record<string, string> = {};
+        if (!f.fotoUrl) er.fotoUrl = 'Adicione uma foto do equoterapeuta.';
         if (!f.nome.trim()) er.nome = 'Informe o nome.';
+        const eData = validarData(f.dataNascimento);
+        if (eData) er.dataNascimento = eData;
+        const eTel = validarTelefone(f.telefone);
+        if (eTel) er.telefone = eTel;
         if (!f.crefito.trim()) er.crefito = 'Informe o CREFITO / registro.';
         if (!f.especialidade.trim()) er.especialidade = 'Informe a especialidade.';
         // Todo equoterapeuta novo precisa de login no sistema.
@@ -57,7 +63,7 @@ export const EquoterapeutaForm: React.FC = () => {
         }
         setErros(er);
         setAviso('');
-        if (Object.keys(er).length) return;
+        if (Object.keys(er).length) return irParaPrimeiroErro();
         if (!id && !isOnline()) {
             setAviso('Sem internet. O cadastro de equoterapeuta cria o login no servidor — conecte-se e tente novamente.');
             return;
@@ -69,8 +75,8 @@ export const EquoterapeutaForm: React.FC = () => {
             nome: f.nome.trim(),
             especialidade: f.especialidade.trim(),
             crefito: f.crefito.trim(),
-            dataNascimento: f.dataNascimento || null,
-            telefone: somenteDigitos(f.telefone) || null,
+            dataNascimento: f.dataNascimento,
+            telefone: somenteDigitos(f.telefone),
             fotoUrl: f.fotoUrl,
             ativo: true,
         });
@@ -103,14 +109,22 @@ export const EquoterapeutaForm: React.FC = () => {
         <AppShell title={id ? 'Editar Equoterapeuta' : 'Cadastro de Equoterapeuta'} width="narrow">
             <form className={s.form} onSubmit={submit} noValidate>
                 <SectionTitle>Dados do Equoterapeuta</SectionTitle>
-                <PhotoPicker value={f.fotoUrl} onChange={(v) => setF({ ...f, fotoUrl: v })} />
+                <p className={s.muted}>Todos os campos são obrigatórios.</p>
+                <PhotoPicker value={f.fotoUrl} onChange={(v) => setF({ ...f, fotoUrl: v })} error={erros.fotoUrl} />
                 <Divider variant="short" />
                 <div className={s.formGrid}>
                     <TextField label="Nome:" className={s.span2} value={f.nome} onChange={set('nome')} placeholder="Nome completo" error={erros.nome} />
                     <TextField label="CREFITO / Registro:" value={f.crefito} onChange={set('crefito')} placeholder="123456-F" error={erros.crefito} />
                     <TextField label="Especialidade:" value={f.especialidade} onChange={set('especialidade')} error={erros.especialidade} />
-                    <TextField label="Data de Nascimento:" type="date" value={f.dataNascimento} onChange={set('dataNascimento')} />
-                    <TextField label="Telefone (WhatsApp):" type="tel" value={f.telefone} onChange={(e) => setF({ ...f, telefone: formatTelefone(e.target.value) })} placeholder="(34) 99999-9999" />
+                    <TextField label="Data de Nascimento:" type="date" value={f.dataNascimento} onChange={set('dataNascimento')} max={hoje()} error={erros.dataNascimento} />
+                    <TextField
+                        label="Telefone (WhatsApp):"
+                        type="tel"
+                        value={f.telefone}
+                        onChange={(e) => setF({ ...f, telefone: formatTelefone(e.target.value) })}
+                        placeholder="(34) 99999-9999"
+                        error={erros.telefone}
+                    />
                 </div>
 
                 {!id && (

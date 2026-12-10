@@ -102,7 +102,7 @@ export const CavaloPerfil: React.FC = () => {
 
                 <div className={s.profileMain}>
                     <SectionTitle>Histórico de Sessões</SectionTitle>
-                    <HistoricoSessoes sessoes={sessoes} mostrar={['praticante']} />
+                    <HistoricoSessoes sessoes={sessoes} mostrar={['praticante', 'equoterapeuta']} />
                 </div>
             </div>
         </AppShell>

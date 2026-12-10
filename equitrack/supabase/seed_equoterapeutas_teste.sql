@@ -1,9 +1,13 @@
 -- =====================================================================
--- EquiTrack — 3 equoterapeutas de TESTE, cada um com login já confirmado.
+-- EquiTrack — contas de TESTE com login já confirmado.
 -- Cole no SQL Editor do Supabase e clique em Run. Pode rodar de novo sem duplicar.
---   ana.teste@equo.com.br    / Equo@2026
---   carlos.teste@equo.com.br / Equo@2026
---   julia.teste@equo.com.br  / Equo@2026
+--
+--   ADMIN:
+--     administrador@equo.com.br / Admin@2026
+--   EQUOTERAPEUTAS:
+--     ana.teste@equo.com.br     / Equo@2026
+--     carlos.teste@equo.com.br  / Equo@2026
+--     julia.teste@equo.com.br   / Equo@2026
 -- =====================================================================
 do $$
 declare
@@ -13,23 +17,28 @@ declare
 begin
     for t in
         select * from (values
-            ('ana.teste@equo.com.br',    'Ana Paula Souza',   'Fisioterapia',       '100001-F'),
-            ('carlos.teste@equo.com.br', 'Carlos Henrique Lima', 'Psicologia',      '100002-P'),
-            ('julia.teste@equo.com.br',  'Júlia Martins',     'Terapia Ocupacional', '100003-TO')
-        ) as v(email, nome, especialidade, crefito)
+            -- email,                       senha,        papel,       nome,                   especialidade,         crefito,     telefone,      nascimento
+            ('administrador@equo.com.br',  'Admin@2026', 'ADMIN',     null,                   null,                  null,        null,          null),
+            ('ana.teste@equo.com.br',      'Equo@2026',  'TERAPEUTA', 'Ana Paula Souza',      'Fisioterapia',        '100001-F',  '34999990001', '1990-03-15'),
+            ('carlos.teste@equo.com.br',   'Equo@2026',  'TERAPEUTA', 'Carlos Henrique Lima', 'Psicologia',          '100002-P',  '34999990002', '1987-08-22'),
+            ('julia.teste@equo.com.br',    'Equo@2026',  'TERAPEUTA', 'Júlia Martins',        'Terapia Ocupacional', '100003-TO', '34999990003', '1994-11-05')
+        ) as v(email, senha, papel, nome, especialidade, crefito, telefone, nascimento)
     loop
         if exists (select 1 from auth.users where email = t.email) then
             continue;
         end if;
 
-        -- 1) ficha do equoterapeuta
-        insert into public.equoterapeutas (nome, especialidade, crefito)
-        values (t.nome, t.especialidade, t.crefito)
-        returning id into eq_id;
+        -- 1) ficha do equoterapeuta (o admin não tem ficha)
+        eq_id := null;
+        if t.papel = 'TERAPEUTA' then
+            insert into public.equoterapeutas (nome, especialidade, crefito, telefone, data_nascimento)
+            values (t.nome, t.especialidade, t.crefito, t.telefone, t.nascimento)
+            returning id into eq_id;
+        end if;
 
-        -- 2) libera o acesso ligado à ficha
+        -- 2) libera o acesso com o papel certo (ADMIN ou TERAPEUTA)
         insert into public.acessos (email, role, equoterapeuta_id)
-        values (t.email, 'TERAPEUTA', eq_id)
+        values (t.email, t.papel, eq_id)
         on conflict (email) do update set role = excluded.role, equoterapeuta_id = excluded.equoterapeuta_id;
 
         -- 3) cria o login (e-mail já confirmado). O trigger cria o perfil em public.usuarios.
@@ -40,7 +49,7 @@ begin
             confirmation_token, recovery_token, email_change, email_change_token_new
         ) values (
             '00000000-0000-0000-0000-000000000000', user_id, 'authenticated', 'authenticated', t.email,
-            extensions.crypt('Equo@2026', extensions.gen_salt('bf')), now(),
+            extensions.crypt(t.senha, extensions.gen_salt('bf')), now(),
             '{"provider":"email","providers":["email"]}', '{}', now(), now(),
             '', '', '', ''
         );
@@ -51,11 +60,14 @@ begin
             jsonb_build_object('sub', user_id::text, 'email', t.email, 'email_verified', true),
             'email', now(), now(), now()
         );
+
+        -- garante o papel mesmo que o trigger tenha tratado este como "primeiro usuário"
+        update public.usuarios set role = t.papel, equoterapeuta_id = eq_id, ativo = true where id = user_id;
     end loop;
 end $$;
 
--- Conferência: os 3 devem aparecer com role TERAPEUTA, ativo = true e o nome da ficha.
+-- Conferência: 1 ADMIN + 3 TERAPEUTA, todos com ativo = true.
 select u.email, u.role, u.ativo, e.nome
   from public.usuarios u
   left join public.equoterapeutas e on e.id = u.equoterapeuta_id
- order by u.created_at;
+ order by u.role, u.email;

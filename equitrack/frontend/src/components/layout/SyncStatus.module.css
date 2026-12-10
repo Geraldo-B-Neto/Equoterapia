@@ -1,5 +1,6 @@
 .bar {
     position: fixed;
+    overflow: hidden;
     inset: auto 0 0 0;
     z-index: 20;
     display: flex;
@@ -14,6 +15,8 @@
     width: 100%;
 }
 .sidebar {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -47,4 +50,46 @@
     50% {
         opacity: 0.2;
     }
+}
+
+.text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bar .text {
+    font-size: 13px;
+}
+/* barra de progresso: faixa fina no topo do rodapé / do card lateral */
+.track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.2);
+}
+.fill {
+    display: block;
+    height: 100%;
+    background: #e7b48f;
+    transition: width 0.3s ease;
+}
+
+.reconectar {
+    justify-content: center;
+}
+.reconectarBtn {
+    flex: none;
+    min-height: 28px;
+    padding: 0 12px;
+    background: #fff;
+    color: var(--corVerdeEscuro);
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 999px;
+}
+.reconectarBtn:disabled {
+    opacity: 0.7;
 }

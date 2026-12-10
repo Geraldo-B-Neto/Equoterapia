@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useEffect, useState, ReactNode } fro
 import { remote } from '../lib/remote';
 import { clearLocalData, startSyncLoop, syncNow } from '../lib/sync';
 import { db } from '../lib/db';
+import { iniciarLembretes, pararLembretes } from '../lib/lembretes';
+import { definirEscopo } from '../lib/escopo';
 import { IUser } from '../types';
 
 const USER_KEY = '@EquiTrack:user';
@@ -25,10 +27,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const raw = localStorage.getItem(USER_KEY);
         return raw ? (JSON.parse(raw) as IUser) : null;
     });
+    // Escopo de sessões atualizado já na renderização (antes das telas lerem o banco local).
+    definirEscopo(user);
 
     useEffect(() => {
         if (!user) return;
         startSyncLoop();
+        iniciarLembretes();
         // Atualiza dados do usuário (nome/foto) quando houver internet
         remote
             .me()
@@ -47,10 +52,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (previous && (JSON.parse(previous) as IUser).id !== data.user.id && (await db.dirty.count()) === 0) await clearLocalData();
         localStorage.setItem(USER_KEY, JSON.stringify(data.user));
         setUser(data.user);
-        await syncNow();
+        // A primeira sincronização roda em segundo plano: o app abre na hora e as listas vão aparecendo.
+        void syncNow();
     }, []);
 
     const logout = useCallback(async () => {
+        await pararLembretes();
         await remote.logout();
         localStorage.removeItem(USER_KEY);
         await clearLocalData();

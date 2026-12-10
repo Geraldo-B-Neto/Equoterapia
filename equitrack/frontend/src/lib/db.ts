@@ -30,7 +30,9 @@ class EquiTrackDB extends Dexie {
     meta!: Table<MetaEntry, string>;
 
     constructor() {
-        super('equitrack');
+        // 'strict': o Chrome/WebView só confirma a gravação depois de escrever no disco.
+        // Sem isso, fechar o app logo após salvar podia perder o dado.
+        super('equitrack', { chromeTransactionDurability: 'strict' });
         this.version(1).stores({
             equoterapeutas: 'id, nome, updatedAt',
             praticantes: 'id, nome, updatedAt',
@@ -48,6 +50,9 @@ class EquiTrackDB extends Dexie {
 }
 
 export const db = new EquiTrackDB();
+
+// Pede ao navegador para não apagar os dados locais quando faltar espaço.
+void navigator.storage?.persist?.().catch(() => {});
 
 export const getMeta = async <T>(key: string): Promise<T | undefined> => (await db.meta.get(key))?.value as T | undefined;
 export const setMeta = (key: string, value: unknown) => db.meta.put({ key, value });

@@ -17,6 +17,9 @@ export interface PushResult {
     error?: string;
 }
 
+/** Progresso informado durante envio/download: quantos itens de quantos, e o que está sendo feito. */
+export type OnProgress = (feito: number, total: number, texto: string) => void;
+
 export interface Remote {
     hasSession(): Promise<boolean>;
     login(email: string, senha: string): Promise<IUser>;
@@ -25,8 +28,8 @@ export interface Remote {
     changePassword(email: string, atual: string, nova: string): Promise<void>;
     /** Admin libera o login de um equoterapeuta. */
     createAccess(input: { email: string; senha: string; role: Role; equoterapeutaId: string }): Promise<{ aviso?: string }>;
-    push(changes: Partial<Record<EntityName, any[]>>): Promise<PushResult[]>;
-    pull(since?: string): Promise<{ serverTime: string; changes: Partial<Record<EntityName, any[]>> }>;
+    push(changes: Partial<Record<EntityName, any[]>>, onProgress?: OnProgress): Promise<PushResult[]>;
+    pull(since?: string, onProgress?: OnProgress): Promise<{ serverTime: string; changes: Partial<Record<EntityName, any[]>> }>;
 }
 
 export class RemoteError extends Error {
@@ -45,10 +48,34 @@ const COLUMNS: Record<EntityName, string[]> = {
     praticantes: ['id', 'nome', 'dataNascimento', 'condicao', 'observacoes', 'alertas', 'nomeResponsavel', 'telefoneResponsavel', 'fotoUrl', 'ativo'],
     cavalos: ['id', 'nome', 'raca', 'dataNascimento', 'status', 'recomendacoes', 'fotoUrl', 'ativo'],
     formularios: ['id', 'titulo', 'versao', 'categoria', 'descricao', 'ativo', 'perguntas'],
-    sessoes: ['id', 'praticanteId', 'cavaloId', 'formularioId', 'equoterapeutaId', 'status', 'inicio', 'fim', 'formularioSnapshot', 'respostas', 'observacoes'],
+    sessoes: ['id', 'praticanteId', 'cavaloId', 'formularioId', 'equoterapeutaId', 'status', 'inicio', 'fim', 'formularioSnapshot', 'respostas', 'observacoes', 'anexos'],
 };
 const SYNC_COLUMNS = ['modifiedAt', 'deletedAt'];
 const ORDER: EntityName[] = ['equoterapeutas', 'praticantes', 'cavalos', 'formularios', 'sessoes'];
+
+export const NOME_PLURAL: Record<EntityName, string> = {
+    equoterapeutas: 'equoterapeutas',
+    praticantes: 'praticantes',
+    cavalos: 'cavalos',
+    formularios: 'formulários',
+    sessoes: 'sessões',
+};
+
+/**
+ * fetch com limite de tempo. Sem isso, uma conexão "pendurada" (comum no 4G) deixava
+ * a sincronização em "Sincronizando…" para sempre.
+ */
+const TIMEOUT_MS = 30_000;
+const fetchComTimeout: typeof fetch = (input, init) => {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    init?.signal?.addEventListener('abort', () => ctrl.abort());
+    return fetch(input, { ...init, signal: ctrl.signal })
+        .catch((err) => {
+            throw ctrl.signal.aborted ? new TypeError('Tempo esgotado: o servidor demorou para responder (network).') : err;
+        })
+        .finally(() => clearTimeout(t));
+};
 
 const toSnake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
 const toCamel = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -60,7 +87,8 @@ const toRow = (entity: EntityName, rec: Record<string, unknown>) => {
 };
 const fromRow = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).map(([k, v]) => [toCamel(k), v]));
 
-const isFetchFailure = (e: unknown) => e instanceof TypeError || (e instanceof Error && /fetch|network|Failed to fetch|Load failed/i.test(e.message));
+const isFetchFailure = (e: unknown) =>
+    e instanceof TypeError || (e instanceof Error && (e.name === 'AbortError' || /fetch|network|Failed to fetch|Load failed|Tempo esgotado/i.test(e.message)));
 
 function wrap(err: unknown): RemoteError {
     if (err instanceof RemoteError) return err;
@@ -83,6 +111,7 @@ class SupabaseRemote implements Remote {
     constructor() {
         this.sb = createClient(SUPABASE_URL!, SUPABASE_KEY!, {
             auth: { persistSession: true, autoRefreshToken: true, storageKey: '@EquiTrack:sb-auth' },
+            global: { fetch: fetchComTimeout },
         });
     }
 
@@ -150,54 +179,77 @@ class SupabaseRemote implements Remote {
         return {};
     }
 
-    async push(changes: Partial<Record<EntityName, any[]>>): Promise<PushResult[]> {
+    async push(changes: Partial<Record<EntityName, any[]>>, onProgress?: OnProgress): Promise<PushResult[]> {
         const results: PushResult[] = [];
+        const total = ORDER.reduce((n, e) => n + (changes[e]?.length ?? 0), 0);
+        const LOTE = 20; // lotes pequenos: progresso visível e requisições leves (sessões podem ter imagens)
         for (const entity of ORDER) {
-            const recs = changes[entity];
-            if (!recs?.length) continue;
-            const rows = recs.map((r) => toRow(entity, r));
-            const { data, error } = await this.sb.from(entity).upsert(rows, { onConflict: 'id' }).select();
-            if (!error) {
-                const byId = new Map((data ?? []).map((d) => [d.id as string, d]));
-                for (const r of recs) {
-                    const srv = byId.get(r.id);
-                    // Servidor tinha versão mais nova: o trigger manteve a dele e devolveu-a.
-                    const status = srv && srv.modified_at && new Date(srv.modified_at).getTime() > new Date(r.modifiedAt).getTime() ? 'conflict' : 'ok';
-                    results.push({ entity, id: r.id, status, record: srv ? fromRow(srv) : undefined });
+            const todos = changes[entity];
+            if (!todos?.length) continue;
+            for (let i = 0; i < todos.length; i += LOTE) {
+                const recs = todos.slice(i, i + LOTE);
+                onProgress?.(results.length, total, `Enviando ${NOME_PLURAL[entity]} (${Math.min(i + LOTE, todos.length)} de ${todos.length})`);
+                const rows = recs.map((r) => toRow(entity, r));
+                const { data, error } = await this.sb.from(entity).upsert(rows, { onConflict: 'id' }).select();
+                if (!error) {
+                    const byId = new Map((data ?? []).map((d) => [d.id as string, d]));
+                    for (const r of recs) {
+                        const srv = byId.get(r.id);
+                        // Servidor tinha versão mais nova: o trigger manteve a dele e devolveu-a.
+                        const status = srv && srv.modified_at && new Date(srv.modified_at).getTime() > new Date(r.modifiedAt).getTime() ? 'conflict' : 'ok';
+                        results.push({ entity, id: r.id, status, record: srv ? fromRow(srv) : undefined });
+                    }
+                    continue;
                 }
-                continue;
-            }
-            const w = wrap(error);
-            if (w.kind !== 'other') throw w;
-            // Falha no lote: tenta um por um para isolar o registro com problema.
-            for (let i = 0; i < recs.length; i++) {
-                const one = await this.sb.from(entity).upsert(rows[i], { onConflict: 'id' }).select().maybeSingle();
-                if (one.error) results.push({ entity, id: recs[i].id, status: 'error', error: one.error.message });
-                else results.push({ entity, id: recs[i].id, status: 'ok', record: one.data ? fromRow(one.data) : undefined });
+                const w = wrap(error);
+                if (w.kind !== 'other') throw w;
+                // Falha no lote: tenta um por um para isolar o registro com problema.
+                for (let j = 0; j < recs.length; j++) {
+                    const one = await this.sb.from(entity).upsert(rows[j], { onConflict: 'id' }).select().maybeSingle();
+                    if (one.error) results.push({ entity, id: recs[j].id, status: 'error', error: one.error.message });
+                    else results.push({ entity, id: recs[j].id, status: 'ok', record: one.data ? fromRow(one.data) : undefined });
+                }
             }
         }
+        onProgress?.(total, total, 'Envio concluído');
         return results;
     }
 
-    async pull(since?: string) {
+    async pull(since?: string, onProgress?: OnProgress) {
         const changes: Partial<Record<EntityName, any[]>> = {};
         let maxSeen = since ? new Date(since).getTime() : 0;
-        // Volta 2 min para não perder registros gravados em transações que terminaram logo depois do último pull.
-        const from = since ? new Date(new Date(since).getTime() - 120_000).toISOString() : undefined;
-        const PAGE = 1000;
-        for (const entity of ORDER) {
-            const all: any[] = [];
-            for (let offset = 0; ; offset += PAGE) {
-                let q = this.sb.from(entity).select('*').order('updated_at', { ascending: true }).order('id').range(offset, offset + PAGE - 1);
-                q = from ? q.gt('updated_at', from) : q.is('deleted_at', null);
-                const { data, error } = await q;
-                if (error) throw wrap(error);
-                all.push(...data);
-                if (data.length < PAGE) break;
-            }
-            for (const r of all) maxSeen = Math.max(maxSeen, new Date(r.updated_at).getTime());
-            changes[entity] = all.map(fromRow);
-        }
+        // Pequena sobreposição (15 s) para não perder registros de transações que terminaram
+        // logo depois do último download. Registros repetidos são ignorados no aparelho.
+        const from = since ? new Date(new Date(since).getTime() - 15_000).toISOString() : undefined;
+        const PAGE = 200;
+        const baixados: Record<string, number> = {};
+        const pendentes = new Set<EntityName>(ORDER);
+        const avisar = () => {
+            const qtd = Object.values(baixados).reduce((a, b) => a + b, 0);
+            const faltam = ORDER.filter((e) => pendentes.has(e)).map((e) => NOME_PLURAL[e]);
+            onProgress?.(ORDER.length - pendentes.size, ORDER.length, faltam.length ? `Baixando ${faltam.join(', ')}${qtd ? ` · ${qtd} registros recebidos` : ''}` : `${qtd} registros recebidos`);
+        };
+        avisar();
+        // As 5 tabelas são baixadas ao mesmo tempo, em páginas.
+        await Promise.all(
+            ORDER.map(async (entity) => {
+                const all: any[] = [];
+                for (let offset = 0; ; offset += PAGE) {
+                    let q = this.sb.from(entity).select('*').order('updated_at', { ascending: true }).order('id').range(offset, offset + PAGE - 1);
+                    q = from ? q.gt('updated_at', from) : q.is('deleted_at', null);
+                    const { data, error } = await q;
+                    if (error) throw wrap(error);
+                    all.push(...data);
+                    baixados[entity] = all.length;
+                    avisar();
+                    if (data.length < PAGE) break;
+                }
+                for (const r of all) maxSeen = Math.max(maxSeen, new Date(r.updated_at).getTime());
+                changes[entity] = all.map(fromRow);
+                pendentes.delete(entity);
+                avisar();
+            }),
+        );
         return { serverTime: new Date(maxSeen).toISOString(), changes };
     }
 }

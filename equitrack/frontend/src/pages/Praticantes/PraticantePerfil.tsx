@@ -8,8 +8,8 @@ import { Divider, SectionTitle } from '../../components/ui/Section';
 import { EmptyState, Loading } from '../../components/ui/States';
 import { WhatsAppButton } from '../../components/cards/EntityCard';
 import { HistoricoSessoes } from '../../components/cards/HistoricoSessoes';
-import { EvolucaoChart } from '../../components/charts/EvolucaoChart';
-import { useList, useRecord } from '../../hooks/useData';
+import { EvolucaoPraticante } from '../../components/charts/EvolucaoPraticante';
+import { useIndex, useList, useRecord } from '../../hooks/useData';
 import { doisNomes, nascimentoEIdade, whatsappUrl } from '../../lib/format';
 import s from '../pages.module.css';
 
@@ -17,6 +17,7 @@ export const PraticantePerfil: React.FC = () => {
     const { id } = useParams();
     const p = useRecord('praticantes', id);
     const todas = useList('sessoes');
+    const cavalos = useIndex('cavalos');
     const sessoes = useMemo(() => (todas ?? []).filter((x) => x.praticanteId === id), [todas, id]);
 
     if (p === undefined) return <Loading />;
@@ -93,10 +94,10 @@ export const PraticantePerfil: React.FC = () => {
 
                 <div className={s.profileMain}>
                     <SectionTitle>Histórico de Sessões</SectionTitle>
-                    <HistoricoSessoes sessoes={sessoes} mostrar={['cavalo']} />
+                    <HistoricoSessoes sessoes={sessoes} mostrar={['cavalo', 'equoterapeuta']} />
                     <Divider />
                     <SectionTitle>Evolução do Praticante</SectionTitle>
-                    <EvolucaoChart sessoes={sessoes} />
+                    <EvolucaoPraticante sessoes={sessoes} cavalos={cavalos} />
                 </div>
             </div>
         </AppShell>

@@ -1,11 +1,12 @@
-import React, { useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import React from 'react';
+import { useParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
-import { Button, ButtonLink } from '../../components/ui/Button';
+import { ButtonLink } from '../../components/ui/Button';
 import { SectionTitle } from '../../components/ui/Section';
 import { Icon } from '../../components/ui/Icon';
 import { EmptyState, Loading } from '../../components/ui/States';
 import { PerguntaInput } from '../../components/perguntas/PerguntaInput';
+import { Anexos } from '../../components/ui/Anexos';
 import { StatusSessaoBadge } from '../../components/cards/StatusSessaoBadge';
 import { useRecord } from '../../hooks/useData';
 import { dataHora, duracao } from '../../lib/format';
@@ -13,22 +14,13 @@ import { ParticipantesCard } from './ParticipantesCard';
 import s from '../pages.module.css';
 import styles from './Sessao.module.css';
 
-/** "Ver avaliação" e "Relatório da Sessão" (?relatorio=1 abre a impressão / PDF). */
+/** "Ver avaliação": as respostas da sessão, pergunta a pergunta. O resumo para imprimir fica em SessaoRelatorio. */
 export const SessaoDetalhe: React.FC = () => {
     const { id } = useParams();
-    const [params] = useSearchParams();
-    const relatorio = params.get('relatorio') === '1';
     const sessao = useRecord('sessoes', id);
     const praticante = useRecord('praticantes', sessao?.praticanteId);
     const cavalo = useRecord('cavalos', sessao?.cavaloId);
     const equoterapeuta = useRecord('equoterapeutas', sessao?.equoterapeutaId ?? undefined);
-
-    useEffect(() => {
-        if (relatorio && sessao) {
-            const t = setTimeout(() => window.print(), 400);
-            return () => clearTimeout(t);
-        }
-    }, [relatorio, sessao]);
 
     if (sessao === undefined) return <Loading />;
     if (sessao === null)
@@ -42,17 +34,19 @@ export const SessaoDetalhe: React.FC = () => {
 
     return (
         <AppShell
-            title={relatorio ? 'Relatório da Sessão' : 'Avaliação da Sessão'}
+            title="Avaliação da Sessão"
             width="wide"
             actions={
-                <Button variant="ghost" icon={<Icon name="print" size={18} />} onClick={() => window.print()}>
-                    Imprimir / PDF
-                </Button>
+                sessao.status === 'CONCLUIDA' ? (
+                    <ButtonLink to={`/sessoes/${sessao.id}/relatorio`} variant="ghost" icon={<Icon name="print" size={18} />}>
+                        Relatório da Sessão
+                    </ButtonLink>
+                ) : undefined
             }
         >
             <div className={styles.layout}>
                 <div className={styles.side}>
-                    <ParticipantesCard sessao={sessao} praticante={praticante} cavalo={cavalo} label="Formulário aplicado" />
+                    <ParticipantesCard sessao={sessao} praticante={praticante} cavalo={cavalo} equoterapeuta={equoterapeuta} label="Formulário aplicado" />
                     <div className={s.center}>
                         <StatusSessaoBadge status={sessao.status} />
                     </div>
@@ -61,9 +55,11 @@ export const SessaoDetalhe: React.FC = () => {
                             Continuar / Finalizar Sessão
                         </ButtonLink>
                     )}
-                    <Button variant="ghost" className="no-print mobile-only" icon={<Icon name="print" size={18} />} onClick={() => window.print()}>
-                        Imprimir / Salvar PDF
-                    </Button>
+                    {sessao.status === 'CONCLUIDA' && (
+                        <ButtonLink to={`/sessoes/${sessao.id}/relatorio`} variant="ghost" className="no-print mobile-only" icon={<Icon name="print" size={18} />}>
+                            Relatório da Sessão
+                        </ButtonLink>
+                    )}
                 </div>
 
                 <div className={s.stack}>
@@ -94,6 +90,19 @@ export const SessaoDetalhe: React.FC = () => {
                             </div>
                         ))}
                     </div>
+
+                    {sessao.observacoes && (
+                        <div className={styles.bloco}>
+                            <SectionTitle as="h3">Observação clínica</SectionTitle>
+                            <p className={s.muted}>{sessao.observacoes}</p>
+                        </div>
+                    )}
+                    {!!sessao.anexos?.length && (
+                        <div className={styles.bloco}>
+                            <SectionTitle as="h3">Imagens da sessão</SectionTitle>
+                            <Anexos value={sessao.anexos} readOnly />
+                        </div>
+                    )}
                 </div>
             </div>
         </AppShell>

@@ -7,11 +7,13 @@ import { EmptyState, Loading } from '../../components/ui/States';
 import { EntityCard, WhatsAppButton } from '../../components/cards/EntityCard';
 import { sessaoAberta } from '../../components/cards/SessaoCard';
 import { useList } from '../../hooks/useData';
+import { useAuth } from '../../hooks/useAuth';
 import { usePaged } from '../../hooks/usePaged';
 import { inicioDoMes, nascimentoEIdade, normalizar, whatsappUrl } from '../../lib/format';
 import s from '../pages.module.css';
 
 export const PraticantesList: React.FC = () => {
+    const { isAdmin } = useAuth(); // só o admin cadastra praticantes
     const praticantes = useList('praticantes');
     const sessoes = useList('sessoes');
     const [busca, setBusca] = useState('');
@@ -32,14 +34,16 @@ export const PraticantesList: React.FC = () => {
     };
 
     return (
-        <AppShell title="Gestão de Praticantes" back="/" actions={<ButtonLink to="/praticantes/novo">Adicionar Praticante</ButtonLink>}>
+        <AppShell title="Gestão de Praticantes" back="/" actions={isAdmin ? <ButtonLink to="/praticantes/novo">Adicionar Praticante</ButtonLink> : undefined}>
             <div className={s.stack}>
                 <SectionTitle>Praticantes</SectionTitle>
                 <div className={s.toolbar}>
                     <SearchInput value={busca} onChange={setBusca} placeholder="Busque por nome, condição, responsável…" />
-                    <ButtonLink to="/praticantes/novo" className="mobile-only">
-                        Adicionar Praticante
-                    </ButtonLink>
+                    {isAdmin && (
+                        <ButtonLink to="/praticantes/novo" className="mobile-only">
+                            Adicionar Praticante
+                        </ButtonLink>
+                    )}
                 </div>
                 <Divider variant="gold" />
 
@@ -80,7 +84,7 @@ export const PraticantesList: React.FC = () => {
                     </div>
                 ) : (
                     <EmptyState title={busca ? 'Nenhum praticante encontrado.' : 'Nenhum praticante cadastrado.'}>
-                        {!busca && <ButtonLink to="/praticantes/novo">Cadastrar o primeiro</ButtonLink>}
+                        {isAdmin && !busca && <ButtonLink to="/praticantes/novo">Cadastrar o primeiro</ButtonLink>}
                     </EmptyState>
                 )}
 

@@ -1,0 +1,157 @@
+.doc {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    padding: 24px 18px;
+    background: #fff;
+    border: 1px solid rgba(45, 74, 39, 0.25);
+    color: var(--corTexto);
+}
+.doc h2 {
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--corDourada);
+    font-size: 16px;
+    color: var(--corVerdeClaro);
+}
+.head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--corVerdeClaro);
+}
+.head h1 {
+    font-size: 20px;
+    color: var(--corVerdeClaro);
+}
+.head p {
+    font-size: 13px;
+    color: var(--corTextoSuave);
+}
+.logo {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    flex: none;
+}
+.dados {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+}
+.dados > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    background: var(--fundoBranco);
+    font-size: 13px;
+}
+.dados small {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--corTextoSuave);
+}
+.dados strong {
+    font-size: 15px;
+}
+.aviso {
+    padding: 10px 12px;
+    background: #f7e9df;
+    border-left: 4px solid var(--corDourada);
+    font-size: 13px;
+}
+.nota {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+.notaValor {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1;
+}
+.nota p {
+    font-size: 14px;
+    margin-top: 4px;
+}
+.muted {
+    font-size: 13px;
+    color: var(--corTextoSuave);
+}
+.tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.tabela th,
+.tabela td {
+    padding: 8px 6px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #e3e1da;
+}
+.tabela th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--corTextoSuave);
+}
+.num {
+    text-align: right !important;
+    white-space: nowrap;
+}
+.nivel {
+    display: inline-block;
+    padding: 2px 8px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.obs {
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+.assinatura {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin-top: 24px;
+    font-size: 13px;
+}
+.assinatura span {
+    width: 240px;
+    max-width: 80%;
+    border-top: 1px solid var(--corTexto);
+    margin-bottom: 6px;
+}
+.assinatura small {
+    color: var(--corTextoSuave);
+}
+.acoes {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+@media (max-width: 560px) {
+    .tabela th:nth-child(4),
+    .tabela td:nth-child(4) {
+        display: none;
+    }
+}
+@media print {
+    .doc {
+        border: none;
+        padding: 0;
+    }
+    .tabela tr {
+        break-inside: avoid;
+    }
+}

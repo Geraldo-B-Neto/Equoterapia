@@ -7,6 +7,7 @@ import { Chips } from '../../components/ui/Chips';
 import { Badge, EmptyState, Loading } from '../../components/ui/States';
 import { EntityCard } from '../../components/cards/EntityCard';
 import { useList } from '../../hooks/useData';
+import { useAuth } from '../../hooks/useAuth';
 import { usePaged } from '../../hooks/usePaged';
 import { inicioDoMes, nascimentoEIdade, normalizar } from '../../lib/format';
 import { StatusCavalo } from '../../types';
@@ -14,6 +15,7 @@ import { STATUS_CAVALO_LABEL, STATUS_CAVALO_TONE } from './statusCavalo';
 import s from '../pages.module.css';
 
 export const CavalosList: React.FC = () => {
+    const { isAdmin } = useAuth(); // só o admin cadastra cavalos
     const cavalos = useList('cavalos');
     const sessoes = useList('sessoes');
     const [busca, setBusca] = useState('');
@@ -31,14 +33,16 @@ export const CavalosList: React.FC = () => {
     const mes = inicioDoMes();
 
     return (
-        <AppShell title="Gestão de Cavalos" back="/" actions={<ButtonLink to="/cavalos/novo">Adicionar Cavalo</ButtonLink>}>
+        <AppShell title="Gestão de Cavalos" back="/" actions={isAdmin ? <ButtonLink to="/cavalos/novo">Adicionar Cavalo</ButtonLink> : undefined}>
             <div className={s.stack}>
                 <SectionTitle>Cavalos</SectionTitle>
                 <div className={s.toolbar}>
                     <SearchInput value={busca} onChange={setBusca} placeholder="Busque por nome ou raça…" />
-                    <ButtonLink to="/cavalos/novo" className="mobile-only">
-                        Adicionar Cavalo
-                    </ButtonLink>
+                    {isAdmin && (
+                        <ButtonLink to="/cavalos/novo" className="mobile-only">
+                            Adicionar Cavalo
+                        </ButtonLink>
+                    )}
                 </div>
                 <Chips
                     label="Disponibilidade"
@@ -78,7 +82,7 @@ export const CavalosList: React.FC = () => {
                     </div>
                 ) : (
                     <EmptyState title={busca || status !== 'TODOS' ? 'Nenhum cavalo encontrado.' : 'Nenhum cavalo cadastrado.'}>
-                        {!busca && status === 'TODOS' && <ButtonLink to="/cavalos/novo">Cadastrar o primeiro</ButtonLink>}
+                        {isAdmin && !busca && status === 'TODOS' && <ButtonLink to="/cavalos/novo">Cadastrar o primeiro</ButtonLink>}
                     </EmptyState>
                 )}
 

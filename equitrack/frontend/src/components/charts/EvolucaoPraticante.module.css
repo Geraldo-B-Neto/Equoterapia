@@ -1,0 +1,290 @@
+.wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+}
+.filtro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 14px;
+}
+.empty {
+    font-size: 13px;
+    color: var(--corTextoSuave);
+    text-align: center;
+    padding: 16px;
+}
+
+/* ---------- card de destaque (Figma) ---------- */
+.card {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 20px 18px;
+    background: var(--corVerdeEscuro);
+    color: #fff;
+    border-top: 6px solid var(--corDourada);
+}
+@media (min-width: 640px) {
+    .card {
+        grid-template-columns: 1.1fr 1fr;
+    }
+}
+.cardTexto {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.cardTexto h3 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+.cardTexto h3 span {
+    display: block;
+    font-size: 16px;
+    font-weight: 400;
+    opacity: 0.9;
+}
+.cardData {
+    font-size: 12px;
+    opacity: 0.75;
+}
+.cardNota {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+.cardNota strong {
+    font-size: 34px;
+    line-height: 1;
+}
+.nivelTag {
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+.cardResumo {
+    font-size: 14px;
+    line-height: 1.4;
+}
+.cardObs {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+}
+.cardObs small {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #e7b48f;
+}
+.cardLink {
+    align-self: flex-start;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e7b48f;
+}
+
+.barras {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    background: #fff;
+    color: var(--corTexto);
+}
+.barrasTitulo {
+    font-size: 13px;
+    font-weight: 700;
+    min-height: 2.6em;
+}
+.barrasValor {
+    font-size: 12px;
+    color: var(--corTextoSuave);
+    min-height: 2.8em;
+}
+.barrasPlot {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    height: 140px;
+    padding-top: 4px;
+    border-bottom: 1px solid #c9c6bd;
+}
+.barra {
+    flex: 1;
+    min-width: 18px;
+    max-width: 42px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 0 18px;
+}
+.barraFill {
+    display: block;
+    width: 100%;
+    transition: filter 0.15s, transform 0.15s;
+    transform-origin: bottom;
+}
+.barra:hover .barraFill,
+.barra:focus-visible .barraFill {
+    filter: brightness(1.2);
+}
+.barraAtiva .barraFill {
+    outline: 2px solid var(--corDourada);
+    outline-offset: 2px;
+}
+.barraNum {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    font-size: 11px;
+    text-align: center;
+    color: var(--corTextoSuave);
+}
+
+/* ---------- gráfico de linha ---------- */
+.linhaBox {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid rgba(45, 74, 39, 0.25);
+}
+.linhaHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+}
+.linhaHead select {
+    min-height: 40px;
+    max-width: 100%;
+    padding: 0 10px;
+    background: var(--fundoInput);
+    border: none;
+    font-size: 13px;
+}
+.figure {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    font-size: 13px;
+}
+.caption strong {
+    font-size: 22px;
+}
+.up,
+.down {
+    font-size: 12px;
+    font-weight: 600;
+}
+.up {
+    color: var(--corVerdeClaro);
+}
+.down {
+    color: var(--corVermelha);
+}
+.plot {
+    position: relative;
+}
+.plot svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+}
+.grid {
+    stroke: #e3e1da;
+    stroke-width: 1;
+}
+.faixa {
+    stroke: var(--corDourada);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    opacity: 0.6;
+}
+.faixaTxt {
+    font-size: 11px;
+    fill: var(--corDourada);
+}
+.axis {
+    font-size: 11px;
+    fill: var(--corTextoSuave);
+}
+.crosshair {
+    stroke: #b9b6ad;
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+.area {
+    fill: var(--corVerdeClaro);
+    opacity: 0.08;
+}
+.line {
+    fill: none;
+    stroke: var(--corVerdeClaro);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.dot,
+.dotSel {
+    stroke: #fff;
+    stroke-width: 2;
+    transition: r 0.1s;
+}
+.dot {
+    fill: var(--corVerdeClaro);
+}
+.dotSel {
+    fill: var(--corDourada);
+}
+.tooltip {
+    position: absolute;
+    transform: translate(-50%, calc(-100% - 12px));
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    background: var(--corVerdeEscuro);
+    color: #fff;
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: var(--shadow-card);
+}
+.tooltip strong {
+    font-size: 14px;
+}
+.note {
+    font-size: 12px;
+    color: var(--corTextoSuave);
+}

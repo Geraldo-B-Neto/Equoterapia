@@ -1,10 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar } from '../../components/ui/Avatar';
-import { ICavalo, IPraticante, ISessao } from '../../types';
+import { ICavalo, IEquoterapeuta, IPraticante, ISessao } from '../../types';
 import styles from './Sessao.module.css';
 
-export const ParticipantesCard: React.FC<{ sessao: ISessao; praticante?: IPraticante | null; cavalo?: ICavalo | null; label?: string }> = ({ sessao, praticante, cavalo, label = 'Aplicando Formulário' }) => (
+export const ParticipantesCard: React.FC<{
+    sessao: ISessao;
+    praticante?: IPraticante | null;
+    cavalo?: ICavalo | null;
+    equoterapeuta?: IEquoterapeuta | null;
+    label?: string;
+}> = ({ sessao, praticante, cavalo, equoterapeuta, label = 'Aplicando Formulário' }) => (
     <div className={styles.participantesCard}>
         <div className={styles.participantes}>
             <Link to={praticante ? `/praticantes/${praticante.id}` : '#'} className={styles.participante}>
@@ -15,6 +21,10 @@ export const ParticipantesCard: React.FC<{ sessao: ISessao; praticante?: IPratic
                 <span>{cavalo?.nome ?? '—'}</span>
                 <Avatar src={cavalo?.fotoUrl} nome={cavalo?.nome ?? '?'} shape="square" size={84} />
             </Link>
+        </div>
+        <div className={styles.responsavel}>
+            <small>Equoterapeuta responsável</small>
+            <strong>{equoterapeuta?.nome ?? 'Não informado'}</strong>
         </div>
         <div className={styles.aplicando}>
             {label}:

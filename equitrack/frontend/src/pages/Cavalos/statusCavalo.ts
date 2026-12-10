@@ -12,3 +12,6 @@ export const STATUS_CAVALO_TONE: Record<StatusCavalo, 'green' | 'red' | 'gold' |
     DESCANSO: 'gold',
     INDISPONIVEL: 'gray',
 };
+
+/** Cavalos nesses estados não podem realizar sessões. */
+export const CAVALO_BLOQUEADO: StatusCavalo[] = ['DESCANSO', 'INDISPONIVEL'];

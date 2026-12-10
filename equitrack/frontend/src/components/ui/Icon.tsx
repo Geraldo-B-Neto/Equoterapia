@@ -42,7 +42,7 @@ export const Icon: React.FC<{ name: IconName; size?: number; className?: string;
             </svg>
         );
     }
-    const url = `url(${masked[name as keyof typeof masked]})`;
+    const url = `url("${masked[name as keyof typeof masked]}")`;
     return (
         <span
             className={className}

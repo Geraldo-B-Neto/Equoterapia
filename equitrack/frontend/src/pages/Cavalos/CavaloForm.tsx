@@ -10,6 +10,7 @@ import { useRecord } from '../../hooks/useData';
 import { remove, save } from '../../lib/repo';
 import { StatusCavalo } from '../../types';
 import { STATUS_CAVALO_LABEL } from './statusCavalo';
+import { hoje, irParaPrimeiroErro, linhas, validarData } from '../../lib/validacao';
 import s from '../pages.module.css';
 
 const vazio = { nome: '', raca: '', dataNascimento: '', status: 'DISPONIVEL' as StatusCavalo, recomendacoesTexto: '', fotoUrl: null as string | null };
@@ -41,21 +42,23 @@ export const CavaloForm: React.FC = () => {
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         const er: Record<string, string> = {};
+        if (!f.fotoUrl) er.fotoUrl = 'Adicione uma foto do cavalo.';
         if (!f.nome.trim()) er.nome = 'Informe o nome.';
+        const eData = validarData(f.dataNascimento);
+        if (eData) er.dataNascimento = eData;
         if (!f.raca.trim()) er.raca = 'Informe a raça.';
+        if (!f.status) er.status = 'Informe o status.';
+        if (!linhas(f.recomendacoesTexto).length) er.recomendacoesTexto = 'Informe ao menos uma recomendação (ou escreva "Nenhuma").';
         setErros(er);
-        if (Object.keys(er).length) return;
+        if (Object.keys(er).length) return irParaPrimeiroErro();
         setSaving(true);
         const rec = await save('cavalos', {
             ...(id ? { id } : {}),
             nome: f.nome.trim(),
             raca: f.raca.trim(),
-            dataNascimento: f.dataNascimento || null,
+            dataNascimento: f.dataNascimento,
             status: f.status,
-            recomendacoes: f.recomendacoesTexto
-                .split('\n')
-                .map((x) => x.trim())
-                .filter(Boolean),
+            recomendacoes: linhas(f.recomendacoesTexto),
             fotoUrl: f.fotoUrl,
             ativo: true,
         });
@@ -72,13 +75,14 @@ export const CavaloForm: React.FC = () => {
         <AppShell title={id ? 'Editar Cavalo' : 'Cadastro de Cavalos'} width="narrow">
             <form className={s.form} onSubmit={submit} noValidate>
                 <SectionTitle>Dados do Cavalo</SectionTitle>
-                <PhotoPicker value={f.fotoUrl} onChange={(v) => setF({ ...f, fotoUrl: v })} />
+                <p className={s.muted}>Todos os campos são obrigatórios.</p>
+                <PhotoPicker value={f.fotoUrl} onChange={(v) => setF({ ...f, fotoUrl: v })} error={erros.fotoUrl} />
                 <Divider variant="short" />
                 <div className={s.formGrid}>
                     <TextField label="Nome:" className={s.span2} value={f.nome} onChange={set('nome')} placeholder="Digite o nome do cavalo" error={erros.nome} autoComplete="off" />
-                    <TextField label="Data de Nascimento:" type="date" value={f.dataNascimento} onChange={set('dataNascimento')} max={new Date().toISOString().slice(0, 10)} />
+                    <TextField label="Data de Nascimento:" type="date" value={f.dataNascimento} onChange={set('dataNascimento')} max={hoje()} error={erros.dataNascimento} />
                     <TextField label="Raça:" value={f.raca} onChange={set('raca')} placeholder="Digite a raça do cavalo" error={erros.raca} />
-                    <SelectField label="Status:" value={f.status} onChange={set('status')}>
+                    <SelectField label="Status:" value={f.status} onChange={set('status')} error={erros.status}>
                         {(Object.keys(STATUS_CAVALO_LABEL) as StatusCavalo[]).map((k) => (
                             <option key={k} value={k}>
                                 {STATUS_CAVALO_LABEL[k]}
@@ -92,6 +96,7 @@ export const CavaloForm: React.FC = () => {
                     onChange={set('recomendacoesTexto')}
                     placeholder={'Uma por linha\nEx.: Utilizar manta macia'}
                     rows={3}
+                    error={erros.recomendacoesTexto}
                 />
                 <div className={s.formActions}>
                     {id && (

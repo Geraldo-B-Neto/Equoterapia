@@ -46,6 +46,17 @@ export const Notificacoes: React.FC = () => {
                 )}
 
                 <SectionTitle>Sincronização</SectionTitle>
+                {sync.phase === 'syncing' && sync.progress && (
+                    <div className={styles.progresso} aria-live="polite">
+                        <div className={styles.progressoTexto}>
+                            <span>{sync.progress.texto}…</span>
+                            <strong>{sync.progress.pct}%</strong>
+                        </div>
+                        <div className={styles.progressoTrack} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={sync.progress.pct}>
+                            <span style={{ width: `${Math.max(3, sync.progress.pct)}%` }} />
+                        </div>
+                    </div>
+                )}
                 <p className={s.muted}>
                     {sync.lastSyncAt ? `Última sincronização: ${dataHora(sync.lastSyncAt)}` : 'Ainda não sincronizado com o servidor.'}
                     {sync.message && ` · ${sync.message}`}
