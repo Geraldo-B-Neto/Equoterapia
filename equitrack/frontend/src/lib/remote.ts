@@ -29,6 +29,8 @@ export interface Remote {
     /** Admin libera o login de um equoterapeuta. */
     createAccess(input: { email: string; senha: string; role: Role; equoterapeutaId: string }): Promise<{ aviso?: string }>;
     push(changes: Partial<Record<EntityName, any[]>>, onProgress?: OnProgress): Promise<PushResult[]>;
+    /** Versão atual de um registro no servidor (null se não existir ou não for visível). */
+    fetchOne(entity: EntityName, id: string): Promise<any | null>;
     pull(since?: string, onProgress?: OnProgress): Promise<{ serverTime: string; changes: Partial<Record<EntityName, any[]>> }>;
 }
 
@@ -102,8 +104,28 @@ function wrap(err: unknown): RemoteError {
         return new RemoteError(msg, err.status === 401 || err.status === 403 ? 'auth' : 'other');
     }
     const e = err as { message?: string; code?: string };
-    if (e?.code === 'PGRST301' || e?.code === '42501') return new RemoteError(e.message ?? 'Sem permissão', 'auth');
-    return new RemoteError(e?.message ?? String(err));
+    // Token inválido/expirado → precisa entrar de novo.
+    if (e?.code === 'PGRST301' || e?.code === 'PGRST302' || e?.code === 'PGRST303') return new RemoteError(e.message ?? 'Sessão expirada', 'auth');
+    // Demais erros do banco são do REGISTRO (não da sessão de login): ficam marcados no item e o resto continua.
+    return new RemoteError(mensagemDoBanco(e));
+}
+
+/** Traduz os erros mais comuns do banco para algo que o usuário entenda. */
+function mensagemDoBanco(e: { message?: string; code?: string }): string {
+    switch (e?.code) {
+        case '42501':
+            return 'Sem permissão para salvar este registro (regra de acesso do servidor).';
+        case '23503':
+            return 'Este registro aponta para outro que não existe mais no servidor (ex.: equoterapeuta, praticante ou cavalo excluído).';
+        case '23514':
+            return 'Registro incompleto: falta um dado obrigatório (ex.: equoterapeuta responsável).';
+        case '23502':
+            return 'Registro incompleto: falta um campo obrigatório.';
+        case 'PGRST204':
+            return 'O servidor ainda não tem um campo novo do app. Rode as migrations do Supabase.';
+        default:
+            return e?.message ?? 'Erro ao salvar no servidor';
+    }
 }
 
 class SupabaseRemote implements Remote {
@@ -206,13 +228,23 @@ class SupabaseRemote implements Remote {
                 // Falha no lote: tenta um por um para isolar o registro com problema.
                 for (let j = 0; j < recs.length; j++) {
                     const one = await this.sb.from(entity).upsert(rows[j], { onConflict: 'id' }).select().maybeSingle();
-                    if (one.error) results.push({ entity, id: recs[j].id, status: 'error', error: one.error.message });
+                    if (one.error) {
+                    const ew = wrap(one.error);
+                    if (ew.kind !== 'other') throw ew;
+                    results.push({ entity, id: recs[j].id, status: 'error', error: ew.message });
+                }
                     else results.push({ entity, id: recs[j].id, status: 'ok', record: one.data ? fromRow(one.data) : undefined });
                 }
             }
         }
         onProgress?.(total, total, 'Envio concluído');
         return results;
+    }
+
+    async fetchOne(entity: EntityName, id: string) {
+        const { data, error } = await this.sb.from(entity).select('*').eq('id', id).maybeSingle();
+        if (error) throw wrap(error);
+        return data ? fromRow(data) : null;
     }
 
     async pull(since?: string, onProgress?: OnProgress) {
@@ -306,6 +338,14 @@ class ApiRemote implements Remote {
             const { data } = await api.post<{ results: Array<PushResult & { error?: unknown }> }>('/sync/push', { changes });
             return data.results.map((r) => ({ ...r, error: r.error === undefined ? undefined : typeof r.error === 'string' ? r.error : JSON.stringify(r.error) }));
         } catch (err) {
+            throw wrapAxios(err);
+        }
+    }
+    async fetchOne(entity: EntityName, id: string) {
+        try {
+            return (await api.get(`/${entity}/${id}`)).data;
+        } catch (err) {
+            if (axiosStatus(err) === 404) return null;
             throw wrapAxios(err);
         }
     }

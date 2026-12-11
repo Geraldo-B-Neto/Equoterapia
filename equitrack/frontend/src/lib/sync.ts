@@ -195,6 +195,29 @@ export function startSyncLoop() {
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void syncNow());
 }
 
+/**
+ * Descarta uma alteração que o servidor recusou: tira da fila e volta o registro
+ * para a versão do servidor (ou remove do aparelho, se ele não existir lá).
+ */
+export async function descartarAlteracao(key: string) {
+    const entry = await db.dirty.get(key);
+    if (!entry) return;
+    let doServidor: unknown = null;
+    try {
+        doServidor = await remote.fetchOne(entry.entity, entry.id);
+    } catch (err) {
+        if (isNetworkError(err)) throw new Error('Sem conexão: conecte-se para descartar e recuperar a versão do servidor.');
+        throw err;
+    }
+    const table = db.entity(entry.entity);
+    await db.transaction('rw', table, db.dirty, async () => {
+        if (doServidor) await table.put(doServidor as never);
+        else await table.delete(entry.id);
+        await db.dirty.delete(key);
+    });
+    await refreshCounts();
+}
+
 /** Apaga os dados locais (logout). */
 export async function clearLocalData() {
     await db.transaction('rw', [...ENTITY_NAMES.map((n) => db.entity(n)), db.dirty, db.meta], async () => {

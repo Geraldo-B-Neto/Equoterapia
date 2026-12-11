@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AppShell } from '../../components/layout/AppShell';
@@ -8,7 +8,7 @@ import { EmptyState } from '../../components/ui/States';
 import { useIndex, useList } from '../../hooks/useData';
 import { useSyncState } from '../../hooks/useSync';
 import { db } from '../../lib/db';
-import { syncNow } from '../../lib/sync';
+import { descartarAlteracao, syncNow } from '../../lib/sync';
 import { dataHora } from '../../lib/format';
 import { sessaoAberta } from '../../components/cards/SessaoCard';
 import s from '../pages.module.css';
@@ -23,6 +23,19 @@ export const Notificacoes: React.FC = () => {
     const sessoes = useList('sessoes');
     const praticantes = useIndex('praticantes');
     const abertas = (sessoes ?? []).filter(sessaoAberta).sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const [descartando, setDescartando] = useState<string | null>(null);
+
+    const descartar = async (key: string) => {
+        if (!window.confirm('Descartar esta alteração? O registro volta a ficar como está no servidor (ou some do aparelho, se nunca chegou lá).')) return;
+        setDescartando(key);
+        try {
+            await descartarAlteracao(key);
+        } catch (err) {
+            window.alert(err instanceof Error ? err.message : 'Não foi possível descartar.');
+        } finally {
+            setDescartando(null);
+        }
+    };
 
     return (
         <AppShell title="Notificações" width="narrow">
@@ -69,7 +82,15 @@ export const Notificacoes: React.FC = () => {
                                     {NOMES[d.entity]} {d.error ? '— erro ao enviar' : '— aguardando envio'}
                                 </strong>
                                 <span>Alterado em {dataHora(d.modifiedAt)}</span>
-                                {d.error && <code>{d.error}</code>}
+                                {d.error && (
+                                    <>
+                                        <code>{d.error}</code>
+                                        <span>O servidor recusou este item. Os demais continuam sincronizando normalmente.</span>
+                                        <button type="button" className={styles.descartar} onClick={() => descartar(d.key)} disabled={descartando === d.key}>
+                                            {descartando === d.key ? 'Descartando…' : 'Descartar alteração'}
+                                        </button>
+                                    </>
+                                )}
                             </li>
                         ))}
                     </ul>
